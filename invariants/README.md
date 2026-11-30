@@ -33,6 +33,7 @@ An `enbox-parity` invariant must not be silently promoted to normative DWN behav
 - `identity-encryption.json`
 - `did-dht.json`
 - `agent-vault.json`
+- `agent-runtime.json` — guarded sessions, credential isolation, grant selection and catalog races
 
 ## Usage
 

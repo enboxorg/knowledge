@@ -1,5 +1,8 @@
 # Enbox Implementation Knowledge
 
+Agent runtime references: `agent-vault.md` (vault/key lifecycle) and
+`agent-runtime.md` (generic sessions, permissions, caches and host boundaries).
+
 This directory maps DWN semantics onto the current Enbox implementations.
 
 Implementation pages should distinguish:

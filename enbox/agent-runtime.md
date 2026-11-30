@@ -1,0 +1,184 @@
+---
+domain: enbox
+kind: implementation
+repositories:
+  - enboxorg/enbox
+  - enboxorg/enbox-rust-core
+upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
+rust-baseline: e37cd466de9030e100f65eddccd8f455cfdf9f09
+reviewed: 2026-11-30
+related-issues:
+  - enbox-rust-core#199
+  - enbox-rust-core#311
+  - enbox-rust-core#312
+  - enbox-rust-core#193
+---
+
+# Agent Sessions and Permissions
+
+This page records the pinned TypeScript runtime and the Rust implementation in
+[enbox-rust-core PR 370](https://github.com/enboxorg/enbox-rust-core/pull/370),
+reviewed at the Rust revision above. The PR is an implementation reference, not
+a claim that the change has merged. Nothing here creates normative DWN rules.
+The draft does not prescribe agent sessions, caches, host credential providers,
+or auth-session persistence. ADR 0010 classifies Modules wire spelling as
+Enbox parity; `dwn/permissions.md` owns the underlying permission semantics.
+
+## Ownership
+
+- `@enbox/agent` and Rust `dwn-rs-agent` supply the generic session shape,
+  permission Records/API, and injected vault/DWN/sync/credential capabilities.
+- Headless authentication, identity discovery, password/platform providers,
+  recovery orchestration and durable session/revocation-retry bindings belong
+  to `@enbox/auth` and the Rust work tracked by #312.
+- Connect approval, refresh selection, revocation and disconnect policy belong
+  to #193. Generic runtime controls execute the owner's decisions; they do not
+  infer Connect status or duplicate that state machine.
+- Host UI, secure platform implementation and background scheduling remain
+  host concerns. Managed DWN tenant registration is explicit, never a side
+  effect of constructing a session or querying permissions.
+
+## Session lifetime and guarded operations
+
+The TypeScript `AgentSession` carries the platform agent, connected DID,
+optional delegate DID/recovery phrase, identity metadata and a mandatory
+externally owned AbortSignal. It is a shared data shape, not an enforcement
+wrapper around every raw agent operation.
+
+Rust exposes guarded credential, permissions, sync and DWN facades. A session
+checks both its irreversible lifetime and the shared vault's lock truth before
+dispatch, cancels in-flight work and rejects late results after retirement.
+Unlock creates no authority for an old lifetime. Reopen metadata alone creates
+no active session. Recovery phrases are creation-only values and are redacted
+from diagnostics. These are implementation contracts (`ENBOX-AGENT-014`), not
+claims that the draft or the passive TS class specifies the enforcement.
+
+A host that independently retains an injected raw capability retains its own
+authority outside those facades. The session does not expose raw bypass
+accessors. Ending a lifetime cannot retract an already submitted/admitted DWN
+operation or erase key material a host independently copied.
+
+## Credential isolation and replacement
+
+`ENBOX-AGENT-015` governs declared credential ownership, cleanup and replacement.
+Guarded get/put/delete accept only keys declared for that lifetime and not
+retained for a separate retry owner. Lock/failure preserves encrypted persisted
+credentials; disconnect/replacement/shutdown remove scoped keys except retained
+keys and keys deliberately re-declared by the replacement.
+
+Credential mutation must settle before teardown can pass the same key. Scoped
+cleanup finishes before the replacement is published. Rust realizes this with
+a shared per-lifetime lock and serialized owner transitions. Comparing payload
+bytes does not establish write ownership: a replacement can write identical
+bytes, and compare followed by restore/delete races with a later writer.
+
+The contract allows an already-submitted write to land during a preserving
+lock/failure path; retirement rejects its result, without promising rollback
+of an already-submitted effect. Deliberate same-key reuse carries the existing
+value forward until the replacement overwrites it. A host wanting a clean value
+must not re-declare an old key blindly. A host that declares a retained key for
+a new lifetime explicitly exercises its own authority; this declaration boundary
+is not a cryptographic partition against that host.
+
+The decisive conformance cases park a store write before it lands, then assert
+that teardown cannot finish and replacement cannot be published until the old
+operation settles. Both tests must fail when serialization is removed. A fake
+store that parks only after writing can prove removal of unsafe compensation
+while entirely missing the load-bearing ordering rule.
+
+## Permissions API and record handling
+
+The eight operations create request/grant/revocation, fetch requests/grants,
+inspect revocation, select a grant and clear caches. Requests, grants and
+revocations are signed Records in `https://identity.foundation/dwn/permissions`,
+using request, grant and grant/revocation paths with the current module fields.
+They remain immutable (`ENBOX-REC-002`); revocations are grant children.
+
+Creation defaults to `store=false` and request/grant `delegated=false`.
+No-store signs and returns an artifact without dispatch or cache mutation;
+stored creation requires normal DWN admission with status 202. Preserve the
+actual signed Record, its Record ID, data, signer and semantic Author, including
+delegated revocation invocation. Metadata-only local helper IDs are not DWN
+Record IDs. Foreign-authored grants in a delegate tenant use the general
+authenticated processing boundary, without weakening owner-store isolation.
+
+Fetches default to local, and revoked filtering defaults off. Explicit remote
+reads authenticate the returned material; they never admit it locally merely
+by fetching it. A successful fetch requires status 200 and parseable data.
+An authenticated revocation 404 means false; 200 with a valid record means true;
+other statuses, malformed/missing Records and transport failures are errors.
+Transport/DID failures never establish authoritative absence or expiry.
+
+## Grant selection
+
+`ENBOX-AGENT-016` is agent-selection parity, not engine admission policy.
+Require exact grantor/grantee, `dateGranted <= now < dateExpires`, the requested
+delegated flag when true, and a legal typed scope. `Records.Read` covers Records
+Read/Query/Subscribe/Count; `Messages.Read` covers Messages Read/Query/Subscribe.
+Other operations require their legal exact interface/method, including Modules.
+Module equality is exact; path/context matching is exact or a slash-delimited
+subtree, not a lexical prefix. Invalid scopes cannot widen authority.
+
+Rank matches by exact requested interface/method, then the numeric scope
+specificity score (modulePath: 2000 plus slash-segment count; contextId: 1000
+plus slash-segment count; module-only: 1; unscoped: 0), later expiry, then later
+grant date. Scores are compared numerically, including unusually deep scopes;
+do not substitute an unconditional category ordering. A complete tie keeps
+the first supplied entry. A selected grant is only a candidate: normal admission still
+checks signed invocation, scope/time/revocation and Signer/Author semantics.
+Selection never rewrites historical admission or supplies decryption keys.
+
+## Catalogs, revocation and invalidation
+
+`ENBOX-AGENT-017` records pinned catalog behavior: per-instance, per-connected/
+delegate DID pair, 60-second TTL and at most 100 catalogs. Each use rechecks
+activity, scope and known revocations. A cached no-match refreshes before the
+typed no-grant error. Ordinary concurrent refreshes coalesce; forced refresh
+waits for an older read then makes its own later read.
+
+Successful stored grant/revocation changes invalidate catalogs; a stored
+revocation also records a positive revoked ID. Failed/no-store mutations do
+neither. Clear removes catalogs and known revocations. Invalidation prevents an
+older in-flight fetch from repopulating the new cache generation. Lifecycle
+retirement also invalidates the session's caches and fences its late results.
+A pre-clear caller may receive its old snapshot, matching TS, but a subsequent
+lookup cannot use that snapshot as the new cached catalog. Inspection failures
+are never converted into positive revocation or a successful empty response.
+
+TTL is not instantaneous discovery of external authority changes. Cached grant
+selection never bypasses DWN admission/current disclosure checks.
+
+## Consumer integration requirements
+
+Sync controls target the exact connected DID, delegate and lifetime generation.
+Stopping before registration must make a delayed registration stopped, without
+affecting a replacement. Explicit reapproval can refresh a current registration;
+transport outages or incomplete coverage alone never establish expiry/revocation.
+
+The in-memory Rust sync control keeps retired bindings for its process lifetime.
+A production consumer must define a safe serving window before pruning old
+generations: removing a fence while old startup work can still arrive reopens
+the race. Bound/prune with that proof or use a suitable production control;
+do not introduce an arbitrary TTL that silently resurrects old authority.
+
+Hosts must bound injected vault/store I/O, because serialized transitions wait
+for it, including unlock key derivation. During replacement cleanup, `current()`
+may be absent; consume the replacement returned by `SessionStart`. These are
+integration duties for #312/#193, not new automatic runtime policies.
+
+## Source and test anchors
+
+At the TS pin: `packages/agent/src/agent-session.ts`, `types/permissions.ts`,
+`permissions-api.ts`; `packages/dwn-sdk-js/src/utils/permission-scope.ts`;
+`packages/auth/src/connect/{lifecycle,session-state}.ts`;
+`packages/agent/src/sync-engine-level.ts`.
+
+At the Rust revision: `crates/dwn-rs-agent/src/session/{mod,sync,tests}.rs`,
+`permissions/{mod,backend,tests}.rs`, `tests/permissions_dwn.rs`,
+`tools/conformance/typescript-permissions-records.test.ts` and
+`docs/AGENT_SESSIONS_AND_PERMISSIONS.md`.
+
+See `conformance/permissions.md` for the observable matrix and
+`invariants/agent-runtime.json` for stable classes/IDs. The core typed
+RecordsWrite authorization CID encoder is a separate follow-up; the reviewed
+permissions backend currently signs the string-CID payload directly.
