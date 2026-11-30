@@ -1,0 +1,54 @@
+[
+  {
+    "id": "ENBOX-AGENT-014",
+    "statement": "Operations made through an agent session check its irreversible lifetime and the shared vault lock state before privileged dispatch, cancel in-flight work and reject retired results; unlock or persisted metadata never reactivates an old lifetime. Independently retained host capabilities and already-submitted effects are outside this cancellation guarantee.",
+    "contract": "implementation-contract",
+    "sources": [
+      "enbox/agent-runtime.md"
+    ],
+    "related": [
+      "conformance/permissions.md",
+      "enboxorg/enbox-rust-core#311",
+      "enboxorg/enbox-rust-core#370"
+    ]
+  },
+  {
+    "id": "ENBOX-AGENT-015",
+    "statement": "Session credential access is limited to declared non-retained keys. Mutation and scoped teardown are ordered so a retired operation cannot erase or overwrite replacement-session writes, and replacement publication follows old cleanup. Lock/failure preserves persisted credentials; removal excludes retained and explicitly replacement-owned keys. Already-submitted preserving-path effects and deliberately re-declared key values can carry forward; ownership declarations are host authority, not isolation against that host.",
+    "contract": "implementation-contract",
+    "sources": [
+      "enbox/agent-runtime.md"
+    ],
+    "related": [
+      "conformance/permissions.md",
+      "enboxorg/enbox-rust-core#311",
+      "enboxorg/enbox-rust-core#370"
+    ]
+  },
+  {
+    "id": "ENBOX-AGENT-016",
+    "statement": "Agent grant lookup selects legal, active grants for the exact grantor/grantee and requested scope, respecting delegated-only lookup and canonical Records.Read/Messages.Read coverage. It ranks exact requested method first, then numeric specificity (modulePath: 2000 plus segment count; contextId: 1000 plus segment count; module-only: 1; unscoped: 0), later expiry and later grant date; a complete tie keeps the first supplied entry. Selection is only a candidate and never bypasses normal DWN admission.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/agent-runtime.md"
+    ],
+    "related": [
+      "conformance/permissions.md",
+      "enboxorg/enbox-rust-core#311",
+      "enboxorg/enbox-rust-core#370"
+    ]
+  },
+  {
+    "id": "ENBOX-AGENT-017",
+    "statement": "Permission catalogs are per instance and connected/delegate DID pair with 60-second TTL and at most 100 entries. A cached no-match refreshes; ordinary refreshes coalesce and forced refresh performs a later read. Successful stored grant/revocation changes invalidate catalogs, while failed/no-store changes do not; clear also removes known revocations. Invalidation fences older fetches from repopulating the new generation, and inspection failures never become successful empty or revocation results.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/agent-runtime.md"
+    ],
+    "related": [
+      "conformance/permissions.md",
+      "enboxorg/enbox-rust-core#311",
+      "enboxorg/enbox-rust-core#370"
+    ]
+  }
+]
