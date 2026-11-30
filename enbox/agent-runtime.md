@@ -6,23 +6,31 @@ repositories:
   - enboxorg/enbox-rust-core
 upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
 rust-baseline: e37cd466de9030e100f65eddccd8f455cfdf9f09
+rust-authorization-baseline: 8a74ad514ad77a1ed2cf754fb67c4e811d61857b
 reviewed: 2026-11-30
 related-issues:
   - enbox-rust-core#199
   - enbox-rust-core#311
   - enbox-rust-core#312
   - enbox-rust-core#193
+  - enbox-rust-core#371
 ---
 
 # Agent Sessions and Permissions
 
 This page records the pinned TypeScript runtime and the Rust implementation in
-[enbox-rust-core PR 370](https://github.com/enboxorg/enbox-rust-core/pull/370),
-reviewed at the Rust revision above. The PR is an implementation reference, not
-a claim that the change has merged. Nothing here creates normative DWN rules.
-The draft does not prescribe agent sessions, caches, host credential providers,
-or auth-session persistence. ADR 0010 classifies Modules wire spelling as
-Enbox parity; `dwn/permissions.md` owns the underlying permission semantics.
+merged [enbox-rust-core PR 370](https://github.com/enboxorg/enbox-rust-core/pull/370),
+reviewed at `rust-baseline`. The typed authorization-encoding section separately
+records [PR 372](https://github.com/enboxorg/enbox-rust-core/pull/372) at
+`rust-authorization-baseline`; that source reference does not assume the
+correction is present on main before the PR merges.
+
+The agent-runtime contracts here are implementation contracts or Enbox parity,
+not normative DWN rules. The draft does not prescribe agent sessions, caches,
+host credential providers or auth-session persistence. Its string-valued signed
+commitments are identified separately in the encoding section. ADR 0010
+classifies Modules wire spelling as Enbox parity; `dwn/permissions.md` owns the
+underlying permission semantics.
 
 ## Ownership
 
@@ -166,6 +174,54 @@ for it, including unlock key derivation. During replacement cleanup, `current()`
 may be absent; consume the replacement returned by `SessionStart`. These are
 integration duties for #312/#193, not new automatic runtime policies.
 
+## Typed RecordsWrite authorization CID encoding
+
+The RecordsWrite-specific typed encoder at the runtime reference revision used
+the default serde representation for CIDs and emitted JSON byte arrays. The
+reviewed correction in PR 372 applies the established string serializers to
+`RecordsWriteAuthorizationPayload::new`, preserving its public typed inputs,
+fallibility and pre-serialized JWS payload API. The general authorization
+encoder was already correct. The working agent permission backend, which builds
+its string-valued payload directly, is unchanged.
+
+| Member | Encoding rule | Source classification |
+| --- | --- | --- |
+| descriptorCid | Required supplied CID's string form | Draft signature-payload prose/schema and pinned TS agree. |
+| attestationCid / encryptionCid | Each present supplied CID's string form; omit when absent | Draft RecordsWrite commitment schema and pinned TS agree. |
+| delegatedGrantId | Present supplied typed value's string form; omit when absent | Pinned Enbox signature schema; this correction does not reinterpret the grant identifier or its binding model. |
+
+Distinct inputs remain distinct. Representative CIDv0 and CIDv1 inputs retain
+their typed string forms rather than being forced into a new base/version.
+Absent optional CID and non-CID members are omitted, not null; recordId,
+contextId and supplied permissionGrantId/moduleRole values remain intact.
+Modules/moduleRole spelling stays Enbox parity under ADR 0010, not a new
+normative draft rule. No decoder for the rejected array representation,
+persisted-message migration or identifier-selection change is introduced.
+
+The regression proves the public `WriteParameters::authorization_payload`
+helper, `Jws::create`, a typed Message and normal DWN ingress/handler admission
+work together with string-valued commitments. It does not replace the failing
+payload with handwritten JSON. The encoder tests cover distinct values,
+optional combinations and both CID versions; all three positive tests fail
+when only the production serializer correction is removed. Post-signing
+encryption-envelope mutation still fails commitment validation, and generic
+authorization tests/fixtures remain unchanged.
+
+The top-level `Message::create(WriteParameters, signer)` record/context
+derivation limitation is separate and is not fixed by string serialization.
+The admission test supplies the descriptor-implied recordId/contextId to the
+typed helper. Construction/parent/update/delegation behavior needs its own
+contract discovery before changing that API.
+
+Source anchors at the authorization reference revision:
+`crates/dwn-rs-core/src/auth/jws.rs`, `src/ser.rs`,
+`src/interfaces/messages/descriptors/records/parameters.rs`, and
+`src/handlers/records/tests/mod.rs`. Controlling schema/prose references are
+the draft RecordsWrite authorization-payload schema and signature-payload
+section, plus the pinned TS `records-write-signature-payload.json` and
+`records-write-signing.ts`. See `conformance/permissions.md` for the precise
+regression expectations.
+
 ## Source and test anchors
 
 At the TS pin: `packages/agent/src/agent-session.ts`, `types/permissions.ts`,
@@ -179,6 +235,6 @@ At the Rust revision: `crates/dwn-rs-agent/src/session/{mod,sync,tests}.rs`,
 `docs/AGENT_SESSIONS_AND_PERMISSIONS.md`.
 
 See `conformance/permissions.md` for the observable matrix and
-`invariants/agent-runtime.json` for stable classes/IDs. The core typed
-RecordsWrite authorization CID encoder is a separate follow-up; the reviewed
-permissions backend currently signs the string-CID payload directly.
+`invariants/agent-runtime.json` for stable classes/IDs. The separate typed CID
+encoder correction is recorded above; it does not require changing the working
+permission backend or broadening the generic runtime contract.

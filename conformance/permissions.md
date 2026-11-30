@@ -85,3 +85,38 @@ Rust evidence: `session/tests.rs`, `permissions/tests.rs`, native
 must also cover bounded host I/O, safe retired-binding retention and the
 temporary absence of `current()` during replacement; durable auth persistence
 and Connect decisions belong to their own orchestration tests.
+
+## Typed RecordsWrite authorization encoding regression
+
+Reference: `enbox/agent-runtime.md`'s authorization revision / Rust PR 372
+(`8a74ad514ad77a1ed2cf754fb67c4e811d61857b`), with pinned TS `1d02b195`.
+Descriptor, attestation and encryption string commitments are established by
+draft prose/schema as well as TS; the delegatedGrantId field shape and current
+Modules spelling retain their Enbox parity classification. This checklist does
+not select a different delegated identifier or redefine grant authorization.
+
+- [ ] Required descriptorCid and each present attestationCid/encryptionCid/
+  delegatedGrantId equal the corresponding supplied typed CID's string form,
+  never byte arrays or structured IPLD objects; distinct inputs stay distinct.
+- [ ] Representative CIDv0/CIDv1 string forms are preserved. Missing optional
+  members are omitted rather than null; individual, mixed and all-present
+  combinations work. Required and optional non-CID strings remain intact.
+- [ ] A real signed write constructed through the public typed parameter's
+  authorization helper and typed Message clears normal signature-payload
+  validation/ingress and DWN admission. Handwritten string-payload JSON is not
+  evidence that this constructor works.
+- [ ] The three positive shape/admission tests fail when only the string
+  serializers are reverted, then pass when restored. The baseline decoder
+  continues to reject array-valued commitments rather than accepting a fallback.
+- [ ] Mutating a signed descriptor or committed encryption envelope still
+  rejects; existing generic authorization and signed-grant invocation checks
+  remain unchanged (`DWN-REC-001`, with `DWN-AUTH-007` constraining invocation).
+- [ ] No public constructor/API, identifier-selection policy, stored signed
+  message or working agent-backend fixture is changed merely to use this helper.
+
+Rust test anchors: `auth::jws::tests::records_write_authorization_payload_*`,
+`handlers::records::tests::typed_write_parameter_authorization_payload_is_admissible`,
+`records_write_mutated_encryption_envelope_is_rejected`, and the unchanged
+`test_payload_serializes_grant_fields` / `a_forged_owner_countersignature_is_rejected`.
+These helper-level tests do not claim the separate top-level Message::create
+record/context derivation gap has been resolved.
