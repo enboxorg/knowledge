@@ -98,7 +98,8 @@ not select a different delegated identifier or redefine grant authorization.
 - [ ] Required descriptorCid and each present attestationCid/encryptionCid/
   delegatedGrantId equal the corresponding supplied typed CID's string form,
   never byte arrays or structured IPLD objects; distinct inputs stay distinct.
-- [ ] Representative CIDv0/CIDv1 string forms are preserved. Missing optional
+- [ ] Representative CIDv0/CIDv1 values use canonical `Cid::to_string()` forms
+  with identity/version preserved. Missing optional
   members are omitted rather than null; individual, mixed and all-present
   combinations work. Required and optional non-CID strings remain intact.
 - [ ] A real signed write constructed through the public typed parameter's
@@ -107,7 +108,8 @@ not select a different delegated identifier or redefine grant authorization.
   evidence that this constructor works.
 - [ ] The three positive shape/admission tests fail when only the string
   serializers are reverted, then pass when restored. The baseline decoder
-  continues to reject array-valued commitments rather than accepting a fallback.
+  continues to reject array-valued commitments rather than accepting a fallback
+  (`RecordsWriteAuthorizationPayloadData` retains String-valued fields).
 - [ ] Mutating a signed descriptor or committed encryption envelope still
   rejects; existing generic authorization and signed-grant invocation checks
   remain unchanged (`DWN-REC-001`, with `DWN-AUTH-007` constraining invocation).

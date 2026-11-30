@@ -14,6 +14,8 @@ related-issues:
   - enbox-rust-core#312
   - enbox-rust-core#193
   - enbox-rust-core#371
+  - enbox-rust-core#373
+  - enbox-rust-core#374
 ---
 
 # Agent Sessions and Permissions
@@ -176,7 +178,7 @@ integration duties for #312/#193, not new automatic runtime policies.
 
 ## Typed RecordsWrite authorization CID encoding
 
-The RecordsWrite-specific typed encoder at the runtime reference revision used
+The RecordsWrite-specific typed encoder at `rust-baseline` (`e37cd466`) used
 the default serde representation for CIDs and emitted JSON byte arrays. The
 reviewed correction in PR 372 applies the established string serializers to
 `RecordsWriteAuthorizationPayload::new`, preserving its public typed inputs,
@@ -191,7 +193,8 @@ its string-valued payload directly, is unchanged.
 | delegatedGrantId | Present supplied typed value's string form; omit when absent | Pinned Enbox signature schema; this correction does not reinterpret the grant identifier or its binding model. |
 
 Distinct inputs remain distinct. Representative CIDv0 and CIDv1 inputs retain
-their typed string forms rather than being forced into a new base/version.
+their canonical `Cid::to_string()` forms with CID identity/version preserved;
+arbitrary original multibase spelling retention is not promised.
 Absent optional CID and non-CID members are omitted, not null; recordId,
 contextId and supplied permissionGrantId/moduleRole values remain intact.
 Modules/moduleRole spelling stays Enbox parity under ADR 0010, not a new
@@ -210,8 +213,23 @@ authorization tests/fixtures remain unchanged.
 The top-level `Message::create(WriteParameters, signer)` record/context
 derivation limitation is separate and is not fixed by string serialization.
 The admission test supplies the descriptor-implied recordId/contextId to the
-typed helper. Construction/parent/update/delegation behavior needs its own
-contract discovery before changing that API.
+typed helper. Separate discovery confirmed the constructor's missing identity
+derivation, incorrect raw-data CID and skipped/reversed input validation;
+[issue 373](https://github.com/enboxorg/enbox-rust-core/issues/373) tracks the
+complete scoped constructor correction. It is an implementation gap against
+aligned pinned draft/TS rules, not a new authorization policy or a completed fix.
+
+A second independent follow-up,
+[issue 374](https://github.com/enboxorg/enbox-rust-core/issues/374), confirms that
+nonempty MessagesQuery entries emit messageCid as a byte array and cannot parse
+the required CID string form. The proposed correction preserves CID identity
+with canonical string serialization/parsing and leaves feed/progress/visibility
+semantics unchanged. A separate untagged reply-envelope parsing ambiguity is
+tracked in [issue 375](https://github.com/enboxorg/enbox-rust-core/issues/375);
+fixing the CID member does not resolve it. Real handler-to-JSON coverage is required;
+currently skipped query-replies fixtures do not prove that wire shape. Neither
+follow-up is implemented by PR 372. Both require approved behavioural contracts
+before production changes.
 
 Source anchors at the authorization reference revision:
 `crates/dwn-rs-core/src/auth/jws.rs`, `src/ser.rs`,
