@@ -16,6 +16,7 @@ related-issues:
   - enbox-rust-core#371
   - enbox-rust-core#373
   - enbox-rust-core#374
+  - enbox-rust-core#375
 ---
 
 # Agent Sessions and Permissions
@@ -224,12 +225,38 @@ A second independent follow-up,
 nonempty MessagesQuery entries emit messageCid as a byte array and cannot parse
 the required CID string form. The proposed correction preserves CID identity
 with canonical string serialization/parsing and leaves feed/progress/visibility
-semantics unchanged. A separate untagged reply-envelope parsing ambiguity is
-tracked in [issue 375](https://github.com/enboxorg/enbox-rust-core/issues/375);
-fixing the CID member does not resolve it. Real handler-to-JSON coverage is required;
-currently skipped query-replies fixtures do not prove that wire shape. Neither
-follow-up is implemented by PR 372. Both require approved behavioural contracts
-before production changes.
+semantics unchanged. The current nonconformant array form can round-trip in
+Rust, while the required string form fails; typed-only/array-round-trip checks
+do not establish wire compatibility. Real handler-to-JSON coverage is required;
+currently skipped query-replies fixtures do not prove that wire shape.
+
+[Issue 375](https://github.com/enboxorg/enbox-rust-core/issues/375) separately
+tracks untagged reply-envelope selection. Query/read/subscription bodies can
+become RecordsCount with absent count, losing their modeled data; malformed
+count can fall through to another variant. Status-only and empty-array replies
+have overlapping shapes, so variant reordering or strict unknown-field checks
+cannot establish the originating method. Independent DTO probes and the public
+legacy remote-client API over a mock service reproduce the loss. This is not a
+demonstrated failure of the current agent verifier: its raw-body seam already
+parses concrete method types, while native DWN/FFI/desktop paths construct or
+serialize typed replies.
+
+The selected Rust API policy removes context-free Deserialize from Reply and
+requires method-aware decoding, including migration of the existing remote
+HTTP header/body parsers and the conformance helper. This is a public Rust
+compile-time migration under contract review, not a normative DWN rule or a
+new wire discriminator. Preserve modeled body/status data and existing unknown
+property tolerance; a malformed known member must not select another method.
+Nonempty string-CID MessagesQuery acceptance depends on issue 374. Subscription
+member parity, raw unknown-property preservation, transport/client retirement
+and legacy sync expansion remain outside this correction.
+
+None of these follow-ups is implemented by PR 372. Their full behavioural
+contracts require human approval before production changes; selecting the API
+migration policy does not approve implementation. Reply-selection source
+anchors at the authorization revision are `src/interfaces/replies/mod.rs`,
+`crates/dwn-rs-remote/src/jsonrpc/http.rs` and the concrete parse pattern in
+`crates/dwn-rs-agent/src/dwn/response.rs`.
 
 Source anchors at the authorization reference revision:
 `crates/dwn-rs-core/src/auth/jws.rs`, `src/ser.rs`,
