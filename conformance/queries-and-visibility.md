@@ -106,7 +106,7 @@ ID is assigned to the Rust trait or decoder organization.
 
 ## MessagesQuery fixture execution
 
-Native evidence: Rust `ab60131f4045e3b6652280a18b5c6c5046a017c9`
+Native evidence: Rust `f2b1b977e403e6e1e48c243c987ab3404340f4b9`
 ([376](https://github.com/enboxorg/enbox-rust-core/issues/376)); TS pin
 `1d02b19555f256ecb9f7df5a47048425c549a6d7`; draft
 `e3f64910206b41a393c097b87137277d733772df`. All eight stable IDs in
@@ -118,11 +118,14 @@ Native evidence: Rust `ab60131f4045e3b6652280a18b5c6c5046a017c9`
   tenant/author and answered by the production handler and serializer.
 - `storeTransition`, against the real durable store: same-CID data completion
   retains three memberships, exactly one for the target CID, at its original
-  position; a distinct CID allocates a new position.
+  position; a distinct CID allocates a new position. Reply observations are
+  enumerated, so an unclassified transition member fails instead of passing
+  unasserted.
 - `grant`: a real alice-to-bob module-scoped `Messages.Read` grant admitted
   through normal DWN admission suppresses payload bytes; an unscoped full-data
   grant control includes them; missing, wrong-grantee and out-of-scope grants
-  cannot return the protected successful reply.
+  cannot return the protected successful reply, and each denial names its
+  distinct authorization reason.
 - `readerLess`: the production handler without a feed reader returns `501`
   with the normal status/detail and no structured `error`.
 

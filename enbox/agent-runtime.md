@@ -10,7 +10,7 @@ rust-authorization-baseline: 8a74ad514ad77a1ed2cf754fb67c4e811d61857b
 rust-typed-construction-baseline: 4b7a039f8b11c672983a9922f040fc088b28069d
 rust-query-cid-baseline: 01c9fc29feaa1decd3245a58e392ef349c78f2a2
 rust-reply-decoding-baseline: 5268b19d96adb5729e207c603d6200085e180a54
-rust-query-fixture-baseline: ab60131f4045e3b6652280a18b5c6c5046a017c9
+rust-query-fixture-baseline: f2b1b977e403e6e1e48c243c987ab3404340f4b9
 reviewed: 2026-12-01
 related-issues:
   - enbox-rust-core#199
