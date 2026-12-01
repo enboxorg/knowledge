@@ -7,7 +7,8 @@ repositories:
 upstream-baseline: c63bf424ac0997583db825e8a5fddf1507d30c40
 typed-construction-upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
 rust-typed-construction-baseline: 4b7a039f8b11c672983a9922f040fc088b28069d
-reviewed: 2026-11-30
+divergence-ledger-rust-baseline: a598e24ca88e39790bb0ed8781fafde72f906504
+reviewed: 2026-12-01
 related-issues:
   - enbox-rust-core#189
   - enbox-rust-core#190
@@ -71,15 +72,57 @@ Modules vocabulary retains ADR 0010's Enbox-parity classification.
 
 ### Historical identity/context ledger
 
-`fixtures/spec/divergence/ledger.json` is a Track B contribution ledger against
-DIF draft `fbde42a6` (2024), with verification recorded on 2026-06-11. Its
-records-write-recordid-author and records-write-contextid-todo entries preserve
-that historical oracle and its proof values. They are not current-Enbox
-conformance failures: the pinned Enbox draft above already specifies the
-author-inclusive hash and context derivation. Preserve the historical DIF basis
-while adding an explicit current-target mapping; do not rewrite old proof values
-or claim current DIF upstream was checked. Fixture/report maintenance is tracked
-by [377](https://github.com/enboxorg/enbox-rust-core/issues/377).
+`fixtures/spec/divergence/ledger.json` is a historical provenance ledger, not a
+conformance suite and not a current-Enbox defect list. It preserves two dated
+DIF DWN vectors and separately maps their scoped formulas to the current Enbox
+target.
+
+| Role | Source | Pin | Source class |
+| --- | --- | --- | --- |
+| Historical oracle | [DIF DWN draft](https://github.com/decentralized-identity/decentralized-web-node) | `fbde42a6c26eafe895f9bb6eb60bfaf02a401a4b`, verified 2026-06-11 | historical external-spec evidence |
+| Current target | [Enbox DWN draft](https://github.com/enboxorg/dwn-spec) | `e3f64910206b41a393c097b87137277d733772df` | normative for this implementation |
+| Supporting TypeScript | [enbox](https://github.com/enboxorg/enbox) | `1d02b19555f256ecb9f7df5a47048425c549a6d7` | Enbox parity evidence |
+| Supporting Rust | [enbox-rust-core](https://github.com/enboxorg/enbox-rust-core) | ledger/provenance `a598e24ca88e39790bb0ed8781fafde72f906504`; admission `5268b19d96adb5729e207c603d6200085e180a54`; constructor `4b7a039f8b11c672983a9922f040fc088b28069d` | implementation evidence |
+
+The ledger's `source.spec` is the historical DIF identity (`organization`,
+`repository`, `commit`, `verifiedOn`, and anchors at `spec/spec.md:375-377`,
+`:1028`, `:1174-1178`, `:1186`). `source.currentTarget` is the current Enbox
+target (`enboxorg/dwn-spec@e3f6491`, anchors `spec/spec.md:645-655`,
+`:1151-1152`, `:1395-1428`) with TypeScript and Rust supporting pins. They are
+distinct machine-readable objects, and the consumer test fails if they collapse.
+
+`records-write-recordid-author` and `records-write-contextid-todo` keep their
+historical DIF classes (`spec-wrong`, `spec-todo`), proof literals, and
+`contribute-upstream` disposition. Their current-target status is `aligned` for
+the scoped formulas only: the pinned Enbox draft already specifies the
+Author-inclusive hash (`CID({ ...descriptor, author })`) and the root/child
+context derivation. This is not a conformance PASS and does not prove
+signed-message admission (`DWN-REC-001`); `DWN-REC-002` governs initial-write
+identity, and `DWN-AUTH-001` keeps semantic Author distinct from Signer.
+
+The ledger records an archival/provenance disposition: Enbox is based on DIF
+DWN, but the current Enbox draft governs this task. The inspected DIF difference
+is lineage evidence, not active Enbox contribution work or a current-Enbox
+failure. The 2026-06-11 verification basis is preserved as dated history; a
+2026-12-01 annotation records current behaviour — typed construction derives
+`contextId` unconditionally, and admission validates the signed value and
+requires a parent-less initial write to carry `contextId == recordId` without a
+protocol/module gate. The stale "protocol is set" wording in the historical
+`impl.behavior` is marked as historical, not current.
+
+The Rust consumer `ledger_divergences_still_hold` and its negative controls
+assert the two distinct source identities, required pins and anchors, scoped
+statuses, stable IDs, and byte-identical proof literals. A coordinated
+regeneration of the descriptor and every derived literal still fails because the
+input vector is pinned independently. `tools/conformance/check-fixture-provenance.sh`
+validates the ledger's two source roles without weakening the TS-parity
+`.enbox-version` rule or other spec fixtures. This frozen-vector check cannot
+detect an upstream edit without a source refresh; it is not a live upstream
+watcher. See the
+[Spec Divergence Ledger](https://github.com/enboxorg/enbox-rust-core/blob/a598e24ca88e39790bb0ed8781fafde72f906504/docs/SPEC_DIVERGENCE.md).
+
+Fixture/report maintenance is tracked by
+[377](https://github.com/enboxorg/enbox-rust-core/issues/377).
 
 ## Current TypeScript reference
 
