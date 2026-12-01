@@ -5,11 +5,15 @@ repositories:
   - enboxorg/enbox
   - enboxorg/enbox-rust-core
 upstream-baseline: c63bf424ac0997583db825e8a5fddf1507d30c40
-reviewed: 2026-09-03
+typed-construction-upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
+rust-typed-construction-baseline: 73e8e10ca3eb278894e86ffda4c4287f8228fa5f
+reviewed: 2026-11-30
 related-issues:
   - enbox-rust-core#189
   - enbox-rust-core#190
   - enbox-rust-core#245
+  - enbox-rust-core#373
+  - enbox-rust-core#377
 ---
 
 # Records Admission and Lifecycle
@@ -28,6 +32,54 @@ The Rust `RecordsWrite` handler performs integrity, referential, authorization, 
 - data CID/size validation,
 - protocol preprocess/postprocess hooks,
 - index construction and durable storage.
+
+## Typed RecordsWrite construction
+
+This section uses the feature-specific construction baselines in front matter;
+the older page-wide upstream-baseline is retained for the lifecycle mapping.
+Rust revision `73e8e10ca3eb278894e86ffda4c4287f8228fa5f` implements the public
+`Message::create(WriteParameters, Some(signer))` path tracked by
+[373](https://github.com/enboxorg/enbox-rust-core/issues/373). A reviewed source
+revision is not a claim that the change is already on main.
+
+| Rule | Source classification |
+| --- | --- |
+| Derive an absent initial recordId from the finalized normalized descriptor plus semantic Author; preserve supplied recordId on later writes | Current Enbox draft and pinned TS align; DWN-REC-002 governs identity preservation. |
+| Author delegation uses grantor Author while the delegate remains Signer; a normal permissionGrantId alone does not rewrite Author | Normative Author/Signer distinction, DWN-AUTH-001/002; existing signed invocation remains constrained by DWN-AUTH-007 (implementation-contract). |
+| Root contextId is recordId; child contextId appends recordId to the full parentContextId; parentId is its final nonempty segment | Current Enbox draft and pinned TS context derivation align. |
+| Require module/modulePath, exactly one of data/dataCid, and dataSize iff dataCid | Pinned Enbox constructor input-domain parity; not a new universal DWN factory API. |
+| Raw data commits to its protocol UnixFS CID and byte length; the explicit dataCid/dataSize pair is preserved | Data commitment semantics align with the draft/TS; small UnixFS imports may have a raw-codec root, so not every data CID is forced to DAG-PB. |
+| Unsigned construction preserves explicit recordId but invents no author-derived ID/context/authorization | Rust intermediate-object compatibility, not an admissible signed operation. |
+
+The factory prepares identities before the authorization payload is signed. It
+does not infer parent dependencies or change admission/authorization policy.
+A caller-supplied foreign recordId can construct an update-shaped message yet
+fail admission because the initial write is missing. Positive child/update tests
+therefore admit actual parent/initial-write dependencies first. Equal finalized
+descriptor/Author/parent inputs derive equal IDs; unspecified timestamps are not
+a promise of deterministic messages or signatures.
+
+Sources: pinned Enbox draft `e3f64910206b41a393c097b87137277d733772df`,
+`spec/spec.md:645-655,1151-1169,1395-1428`; TS
+`packages/dwn-sdk-js/src/interfaces/records-write.ts:303-425,522-560` at the
+section's upstream pin. Rust anchors are
+`crates/dwn-rs-core/src/interfaces/messages/descriptors/records/parameters.rs`,
+`src/interfaces/messages/mod.rs`, `src/permissions/mod.rs`, and
+`src/handlers/records/tests/typed_construction.rs`. See the
+[conformance matrix](../conformance/records.md#typed-factory-regression-coverage).
+Modules vocabulary retains ADR 0010's Enbox-parity classification.
+
+### Historical identity/context ledger
+
+`fixtures/spec/divergence/ledger.json` is a Track B contribution ledger against
+DIF draft `fbde42a6` (2024), with verification recorded on 2026-06-11. Its
+records-write-recordid-author and records-write-contextid-todo entries preserve
+that historical oracle and its proof values. They are not current-Enbox
+conformance failures: the pinned Enbox draft above already specifies the
+author-inclusive hash and context derivation. Preserve the historical DIF basis
+while adding an explicit current-target mapping; do not rewrite old proof values
+or claim current DIF upstream was checked. Fixture/report maintenance is tracked
+by [377](https://github.com/enboxorg/enbox-rust-core/issues/377).
 
 ## Current TypeScript reference
 

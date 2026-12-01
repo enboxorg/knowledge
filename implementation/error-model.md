@@ -1,7 +1,7 @@
 ---
 domain: implementation
 kind: guide
-reviewed: 2026-09-03
+reviewed: 2026-11-30
 ---
 
 # Error Model
@@ -50,3 +50,49 @@ Do not advance durable sync progress merely because an error was returned; class
 Avoid turning authorization errors into an oracle that reveals existence of hidden Records, role membership, grants, or encrypted metadata beyond what the requesting principal is allowed to know.
 
 See `implementation/message-processing-pipeline.md` and `implementation/dependency-resolution.md`.
+
+
+## Typed Rust reply decoding
+
+Rust revision `3e42ea3010c568632091fd0baab1a3c1302feb40`
+([375](https://github.com/enboxorg/enbox-rust-core/issues/375)) includes the
+query-CID correction at `407b7d886e3190fad5a4dc8583fed31d2303ded0`. These
+feature references document reviewed implementations, not their main-branch
+publication status.
+
+Reply shapes share optional fields and can be byte-identical for empty/status-only
+outcomes. The originating request's inner DWN interface/method selects the typed
+body; neither status nor a permissive trial parse can recover the producer's
+original enum identity. This is a Rust API contract over the draft/TS wire forms,
+not a normative DWN enum rule or a new wire discriminator.
+
+- Reply no longer implements Deserialize. Direct serde parsing into Reply or
+  Response<Reply> must migrate at compile time; Serialize and concrete
+  Response<body type> parsing remain supported.
+- `Reply::decode_for_method(kind, body)` parses only the expected MessageKind.
+  Body-bearing methods use their expected default for status-only bytes; unit-body
+  Delete/Configure use Empty. Existing legacy Sync DTO mapping is mechanical
+  compatibility only (ENBOX-SYNC-002, enbox-parity), not current replication.
+- Required status code/detail and optional errorCode/info survive independently
+  of body selection (ENBOX-ERR-001, enbox-parity). A local parse failure must not
+  fabricate a success status or be relabeled as a server admission error.
+- Malformed modeled members fail without trying another variant. Optional
+  members remain optional and unmodeled/additive names are ignored. A wrong-method
+  body valid under the expected model may yield sparse data; this decoder does
+  not promise semantic-misrouting detection or full protocol/schema validation.
+- Both legacy remote HTTP branches use the same decoder with the request kind;
+  stream bytes, JSON-RPC error envelopes and public Service bounds are preserved.
+  The current agent verifier already parsed concrete types on a raw-body seam.
+
+Only actual Reply serde consumers require the compile-time migration; custom
+transports returning already-typed replies are not inherently broken by trait
+removal. No raw-wrapper API, subscription nesting/position/support parity or
+unknown-property round-trip preservation is implied.
+
+Rust anchors: `crates/dwn-rs-core/src/interfaces/replies/mod.rs`;
+`crates/dwn-rs-remote/src/jsonrpc/{client,http}.rs`; and the method-known
+process-reply helper in `crates/dwn-rs-core/tests/conformance_fixtures.rs`.
+See [regression coverage](../conformance/queries-and-visibility.md#method-bound-reply-regression-coverage).
+The source shapes are the per-method draft reply sections and pinned TS reply
+types/dispatch; existing status/cursor invariants constrain preservation without
+being promoted into a new invariant for a Rust trait.
