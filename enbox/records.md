@@ -6,7 +6,7 @@ repositories:
   - enboxorg/enbox-rust-core
 upstream-baseline: c63bf424ac0997583db825e8a5fddf1507d30c40
 typed-construction-upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
-rust-typed-construction-baseline: 73e8e10ca3eb278894e86ffda4c4287f8228fa5f
+rust-typed-construction-baseline: 4b7a039f8b11c672983a9922f040fc088b28069d
 reviewed: 2026-11-30
 related-issues:
   - enbox-rust-core#189
@@ -37,7 +37,7 @@ The Rust `RecordsWrite` handler performs integrity, referential, authorization, 
 
 This section uses the feature-specific construction baselines in front matter;
 the older page-wide upstream-baseline is retained for the lifecycle mapping.
-Rust revision `73e8e10ca3eb278894e86ffda4c4287f8228fa5f` implements the public
+Rust revision `4b7a039f8b11c672983a9922f040fc088b28069d` implements the public
 `Message::create(WriteParameters, Some(signer))` path tracked by
 [373](https://github.com/enboxorg/enbox-rust-core/issues/373). A reviewed source
 revision is not a claim that the change is already on main.

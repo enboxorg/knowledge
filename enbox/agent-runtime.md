@@ -7,9 +7,9 @@ repositories:
 upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
 rust-baseline: e37cd466de9030e100f65eddccd8f455cfdf9f09
 rust-authorization-baseline: 8a74ad514ad77a1ed2cf754fb67c4e811d61857b
-rust-typed-construction-baseline: 73e8e10ca3eb278894e86ffda4c4287f8228fa5f
-rust-query-cid-baseline: 407b7d886e3190fad5a4dc8583fed31d2303ded0
-rust-reply-decoding-baseline: 3e42ea3010c568632091fd0baab1a3c1302feb40
+rust-typed-construction-baseline: 4b7a039f8b11c672983a9922f040fc088b28069d
+rust-query-cid-baseline: 01c9fc29feaa1decd3245a58e392ef349c78f2a2
+rust-reply-decoding-baseline: 5268b19d96adb5729e207c603d6200085e180a54
 reviewed: 2026-11-30
 related-issues:
   - enbox-rust-core#199
@@ -218,13 +218,15 @@ authorization tests/fixtures remain unchanged.
 
 The reviewed implementation revisions are pinned independently. The reply-decode
 revision includes the query-CID revision; the construction revision is a separate
-branch. Their publication/merge status is tracked by the linked Rust issues.
+branch. The public PR heads have source trees identical to the previously
+reviewed revisions; no new behavior is implied by the history-only rebase.
+Publication/merge status is tracked by the linked Rust issues and PRs.
 
 | Surface | Rust source revision | Tracking |
 | --- | --- | --- |
-| Public typed RecordsWrite factory | `73e8e10ca3eb278894e86ffda4c4287f8228fa5f` | [373](https://github.com/enboxorg/enbox-rust-core/issues/373) |
-| MessagesQuery entry CID representation | `407b7d886e3190fad5a4dc8583fed31d2303ded0` | [374](https://github.com/enboxorg/enbox-rust-core/issues/374) |
-| Method-bound dynamic reply decode | `3e42ea3010c568632091fd0baab1a3c1302feb40` | [375](https://github.com/enboxorg/enbox-rust-core/issues/375) |
+| Public typed RecordsWrite factory | `4b7a039f8b11c672983a9922f040fc088b28069d` | [373](https://github.com/enboxorg/enbox-rust-core/issues/373) / [PR 378](https://github.com/enboxorg/enbox-rust-core/pull/378) |
+| MessagesQuery entry CID representation | `01c9fc29feaa1decd3245a58e392ef349c78f2a2` | [374](https://github.com/enboxorg/enbox-rust-core/issues/374) / [PR 379](https://github.com/enboxorg/enbox-rust-core/pull/379) |
+| Method-bound dynamic reply decode | `5268b19d96adb5729e207c603d6200085e180a54` | [375](https://github.com/enboxorg/enbox-rust-core/issues/375) / [PR 380](https://github.com/enboxorg/enbox-rust-core/pull/380) |
 
 ### Typed RecordsWrite factory
 

@@ -54,9 +54,9 @@ See `implementation/message-processing-pipeline.md` and `implementation/dependen
 
 ## Typed Rust reply decoding
 
-Rust revision `3e42ea3010c568632091fd0baab1a3c1302feb40`
+Rust revision `5268b19d96adb5729e207c603d6200085e180a54`
 ([375](https://github.com/enboxorg/enbox-rust-core/issues/375)) includes the
-query-CID correction at `407b7d886e3190fad5a4dc8583fed31d2303ded0`. These
+query-CID correction at `01c9fc29feaa1decd3245a58e392ef349c78f2a2`. These
 feature references document reviewed implementations, not their main-branch
 publication status.
 

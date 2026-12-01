@@ -51,7 +51,7 @@ both remove candidates after the store has answered.
 
 ## MessagesQuery CID wire coverage
 
-Native evidence: Rust `407b7d886e3190fad5a4dc8583fed31d2303ded0`
+Native evidence: Rust `01c9fc29feaa1decd3245a58e392ef349c78f2a2`
 ([374](https://github.com/enboxorg/enbox-rust-core/issues/374)); TS pin
 `1d02b19555f256ecb9f7df5a47048425c549a6d7`. Checked items refer to that
 feature revision, not execution of the captured fixture corpus.
@@ -76,7 +76,7 @@ Enbox parity, and DWN-SYNC-004 retains normative cursor semantics.
 
 ## Method-bound reply regression coverage
 
-Native evidence: Rust `3e42ea3010c568632091fd0baab1a3c1302feb40`
+Native evidence: Rust `5268b19d96adb5729e207c603d6200085e180a54`
 ([375](https://github.com/enboxorg/enbox-rust-core/issues/375)), including the
 query-CID revision above. The policy is documented in
 [Typed Rust reply decoding](../implementation/error-model.md#typed-rust-reply-decoding).

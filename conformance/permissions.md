@@ -122,6 +122,6 @@ Rust test anchors: `auth::jws::tests::records_write_authorization_payload_*`,
 `test_payload_serializes_grant_fields` / `a_forged_owner_countersignature_is_rejected`.
 These helper-level tests prove the encoder independently of identity derivation.
 The top-level Message::create factory is separately implemented at Rust revision
-`73e8e10ca3eb278894e86ffda4c4287f8228fa5f` (issue 373), with its own real
+`4b7a039f8b11c672983a9922f040fc088b28069d` (issue 373), with its own real
 factory-to-admission tests; see [typed factory coverage](records.md#typed-factory-regression-coverage).
 A helper-level passing test is not a substitute for that factory evidence.

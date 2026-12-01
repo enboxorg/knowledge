@@ -52,7 +52,7 @@ Use with `dwn/records.md` and `dwn/distributed-semantics.md`.
 
 ## Typed factory regression coverage
 
-Evidence is Rust revision `73e8e10ca3eb278894e86ffda4c4287f8228fa5f` for
+Evidence is Rust revision `4b7a039f8b11c672983a9922f040fc088b28069d` for
 [373](https://github.com/enboxorg/enbox-rust-core/issues/373), with TS pin
 `1d02b19555f256ecb9f7df5a47048425c549a6d7`. Checked items below refer to the
 native tests at that feature revision, not blanket fixture or main-branch status.
