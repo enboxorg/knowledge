@@ -1,7 +1,7 @@
 ---
 domain: conformance
 kind: guide
-reviewed: 2026-11-30
+reviewed: 2026-12-01
 ---
 
 # Records Conformance
@@ -87,5 +87,10 @@ implementation-contract. Constructor option rules are Enbox parity and unsigned
 object staging is Rust-local. No new invariant ID is needed for the Rust helper
 or trait organization: cite these existing invariants and the direct derivation
 sources in [Records construction](../enbox/records.md#typed-recordswrite-construction).
-Historical ledger mapping remains [377](https://github.com/enboxorg/enbox-rust-core/issues/377),
-not an unimplemented constructor behavior.
+The historical DIF identity/context ledger is provenance, not a conformance
+case or an unimplemented constructor behavior:
+[377](https://github.com/enboxorg/enbox-rust-core/issues/377). Its DIF
+`fbde42a6` vectors keep their historical classes and proof; the current Enbox
+target `e3f6491` is asserted separately by `ledger_divergences_still_hold` and
+the provenance-gate cases, with both scoped formulas pinned exactly. See
+[Records construction](../enbox/records.md#historical-identitycontext-ledger).
