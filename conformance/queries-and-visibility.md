@@ -1,7 +1,7 @@
 ---
 domain: conformance
 kind: guide
-reviewed: 2026-11-30
+reviewed: 2026-12-01
 ---
 
 # Queries and Visibility Conformance
@@ -104,19 +104,45 @@ Subscription nesting and generic position/support fields remain separate model
 parity work. ENBOX-ERR-001/ENBOX-SYNC-002 retain Enbox-parity class; no new stable
 ID is assigned to the Rust trait or decoder organization.
 
-## Captured fixture coverage still open
+## MessagesQuery fixture execution
 
-All eight `fixtures/dwn/messages/query-replies.json` cases remain known_gap. The
-runner skips those statuses and executable query cases currently require an
-empty seedSet. Their expected replies are normalized projections, sometimes
-with partial status/cursor fields or expectation-only metadata, not complete
-wire envelopes to feed to a typed decoder.
+Native evidence: Rust `f2b1b977e403e6e1e48c243c987ab3404340f4b9`
+([376](https://github.com/enboxorg/enbox-rust-core/issues/376)); TS pin
+`1d02b19555f256ecb9f7df5a47048425c549a6d7`; draft
+`e3f64910206b41a393c097b87137277d733772df`. All eight stable IDs in
+`fixtures/dwn/messages/query-replies.json` execute in declared lanes:
 
-[376](https://github.com/enboxorg/enbox-rust-core/issues/376) owns durable-feed
-seeding and projection-aware assertions for that corpus, including reconciling
-source/fixture inconsistencies such as the unavailable-feed error projection.
-Promote only cases that genuinely execute and assert the sourced behavior.
-Do not infer fixture completion from the passing native wire/decoder regressions,
-accept malformed known members, or flip the corpus status wholesale. Wider live
-TS-server transport interoperability remains part of issue 195; it was not run
-as evidence for these native regressions.
+- `query`, against a real SQLite node: empty feed, full-entry inline-data
+  detachment, cidsOnly pagination with resume, filtered high-water without an
+  entry, and the 410 progress gap. Requests are signed for the declared
+  tenant/author and answered by the production handler and serializer.
+- `storeTransition`, against the real durable store: same-CID data completion
+  retains three memberships, exactly one for the target CID, at its original
+  position; a distinct CID allocates a new position. Reply observations are
+  enumerated, so an unclassified transition member fails instead of passing
+  unasserted.
+- `grant`: a real alice-to-bob module-scoped `Messages.Read` grant admitted
+  through normal DWN admission suppresses payload bytes; an unscoped full-data
+  grant control includes them; missing, wrong-grantee and out-of-scope grants
+  cannot return the protected successful reply, and each denial names its
+  distinct authorization reason.
+- `readerLess`: the production handler without a feed reader returns `501`
+  with the normal status/detail and no structured `error`.
+
+Fixture repair is explicit rather than harness reconstruction: seed messages
+carry complete descriptors and signatures with recomputed CIDs, case 2 admits
+its payload inline before detachment, and resume uses the captured page cursor,
+not the position-only fragment. cidsOnly controls assert `message`,
+`encodedData` and `initialWrite` absence. ProgressGap actuals retain the draft
+fields even where the projected expectation lists fewer.
+
+The corpus remains a derived projection of TypeScript at the pinned commit, not
+a captured 501 exchange. The 501 status is draft-normative; its former fixture
+error projection was unsourced and was removed rather than manufactured in
+product code. Module-scope fingerprint `enc:` parity remains an unresolved
+lead, and wider live TS-server transport remains part of issue 195.
+
+Classes: DWN-SYNC-004, DWN-REC-001 and DWN-AUTH-003 are normative;
+ENBOX-SYNC-001 and ENBOX-ERR-001 are enbox-parity (adjacent covered-admission
+guidance, not authority for a 501 code); DWN-REC-005 and DWN-REC-007 are
+implementation-contract. No new stable ID is assigned.
