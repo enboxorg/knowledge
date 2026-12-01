@@ -92,5 +92,5 @@ case or an unimplemented constructor behavior:
 [377](https://github.com/enboxorg/enbox-rust-core/issues/377). Its DIF
 `fbde42a6` vectors keep their historical classes and proof; the current Enbox
 target `e3f6491` is asserted separately by `ledger_divergences_still_hold` and
-the provenance-gate cases. See
+the provenance-gate cases, with both scoped formulas pinned exactly. See
 [Records construction](../enbox/records.md#historical-identitycontext-ledger).

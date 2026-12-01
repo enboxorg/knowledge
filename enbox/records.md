@@ -7,7 +7,7 @@ repositories:
 upstream-baseline: c63bf424ac0997583db825e8a5fddf1507d30c40
 typed-construction-upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
 rust-typed-construction-baseline: 4b7a039f8b11c672983a9922f040fc088b28069d
-divergence-ledger-rust-baseline: 5d32b645818c0f9acdf54f59b670c19793a824c2
+divergence-ledger-rust-baseline: d42be4f00916c2953017c6536f1fb72b53f82e9f
 reviewed: 2026-12-01
 related-issues:
   - enbox-rust-core#189
@@ -82,7 +82,7 @@ target.
 | Historical oracle | [DIF DWN draft](https://github.com/decentralized-identity/decentralized-web-node) | `fbde42a6c26eafe895f9bb6eb60bfaf02a401a4b`, verified 2026-06-11 | historical external-spec evidence |
 | Current target | [Enbox DWN draft](https://github.com/enboxorg/dwn-spec) | `e3f64910206b41a393c097b87137277d733772df` | normative for this implementation |
 | Supporting TypeScript | [enbox](https://github.com/enboxorg/enbox) | `1d02b19555f256ecb9f7df5a47048425c549a6d7` | Enbox parity evidence |
-| Supporting Rust | [enbox-rust-core](https://github.com/enboxorg/enbox-rust-core) | ledger/provenance `5d32b645818c0f9acdf54f59b670c19793a824c2`; admission `5268b19d96adb5729e207c603d6200085e180a54`; constructor `4b7a039f8b11c672983a9922f040fc088b28069d` | implementation evidence |
+| Supporting Rust | [enbox-rust-core](https://github.com/enboxorg/enbox-rust-core) | ledger/provenance `d42be4f00916c2953017c6536f1fb72b53f82e9f`; admission `5268b19d96adb5729e207c603d6200085e180a54`; constructor `4b7a039f8b11c672983a9922f040fc088b28069d` | implementation evidence |
 
 The ledger's `source.spec` is the historical DIF identity (`organization`,
 `repository`, `commit`, `verifiedOn`, and anchors at `spec/spec.md:375-377`,
@@ -120,16 +120,20 @@ identity formula is defined at
 
 The Rust consumer `ledger_divergences_still_hold` and its negative controls
 assert the two distinct source identities, required pins and anchors, scoped
-statuses, stable IDs, and byte-identical proof literals. The `recordId` entry's
-proof must stay executable; validation rejects a non-executable proof for it, so
-the preservation controls cannot be skipped by clearing that flag. A coordinated
-regeneration of the descriptor and every derived literal still fails because the
-input vector is pinned independently. `tools/conformance/check-fixture-provenance.sh`
+statuses, stable IDs, byte-identical proof literals, and each entry's exact
+scoped formula. The `recordId` mapping must name
+`CID({ ...descriptor, author })`; the context mapping must name the root/child
+derivation, and a mapping that substitutes `contextId = entryId` is rejected.
+The `recordId` entry's proof must stay executable; validation rejects a
+non-executable proof for it, so the preservation controls cannot be skipped by
+clearing that flag. A coordinated regeneration of the descriptor and every
+derived literal still fails because the input vector is pinned independently.
+`tools/conformance/check-fixture-provenance.sh`
 validates the ledger's two source roles without weakening the TS-parity
 `.enbox-version` rule or other spec fixtures. This frozen-vector check cannot
 detect an upstream edit without a source refresh; it is not a live upstream
 watcher. See the
-[Spec Divergence Ledger](https://github.com/enboxorg/enbox-rust-core/blob/5d32b645818c0f9acdf54f59b670c19793a824c2/docs/SPEC_DIVERGENCE.md).
+[Spec Divergence Ledger](https://github.com/enboxorg/enbox-rust-core/blob/d42be4f00916c2953017c6536f1fb72b53f82e9f/docs/SPEC_DIVERGENCE.md).
 
 Fixture/report maintenance is tracked by
 [377](https://github.com/enboxorg/enbox-rust-core/issues/377).
