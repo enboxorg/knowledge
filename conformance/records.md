@@ -1,7 +1,7 @@
 ---
 domain: conformance
 kind: guide
-reviewed: 2026-09-03
+reviewed: 2026-11-30
 ---
 
 # Records Conformance
@@ -48,3 +48,44 @@ Use with `dwn/records.md` and `dwn/distributed-semantics.md`.
 - [ ] Accepted state and replication-feed publication cannot diverge across a committed transition.
 - [ ] Injected cleanup failure leaves the durable winner committed and live data intact; retry is safe and idempotent.
 - [ ] A superseded resumable prune task rechecks the winner and performs no destructive cleanup.
+
+
+## Typed factory regression coverage
+
+Evidence is Rust revision `73e8e10ca3eb278894e86ffda4c4287f8228fa5f` for
+[373](https://github.com/enboxorg/enbox-rust-core/issues/373), with TS pin
+`1d02b19555f256ecb9f7df5a47048425c549a6d7`. Checked items below refer to the
+native tests at that feature revision, not blanket fixture or main-branch status.
+
+- [x] Real public factory -> signed payload -> serialized message -> normal
+  ingress/handler admission for valid root and child initial writes and updates.
+- [x] Root/child/full-ancestor context and supplied/derived recordId agreement;
+  updates seed their real initial write and parent dependencies.
+- [x] A TypeScript-signed record anchors entry identity externally; protocol CID
+  vectors anchor the data importer. Raw data covers empty, small and multiblock
+  payloads, while explicit dataCid/dataSize values survive construction.
+- [x] Real grantor/delegate separation, direct grant invocation, encryption/role
+  commitments and post-signing identity mutation rejection.
+- [x] Exactly one data branch and dataSize iff dataCid, with module/path
+  presence and validation precedence; valid derivable inputs no longer fail
+  merely because record/context IDs were omitted.
+- [x] Unsigned explicit-ID compatibility and failure when required author
+  identity cannot be derived; missing dependencies remain ordinary admission
+  failures, not claimed successful initial writes.
+
+Source: `crates/dwn-rs-core/src/handlers/records/tests/typed_construction.rs`.
+Representative anchors include `root_initial_with_data_cid_derives_identity_and_admits`,
+`root_initial_with_raw_data_commits_unixfs_cid_for_every_size`,
+`entry_identity_matches_a_typescript_signed_record`,
+`delegated_initial_derives_identity_from_the_grantor`,
+`root_and_child_updates_keep_identity_and_context`,
+`unsupported_input_combinations_fail_before_signing`, and
+`unsigned_construction_invents_no_identity_or_authorization`.
+
+DWN-REC-002 and DWN-AUTH-001/002 retain normative class; DWN-AUTH-007 remains
+implementation-contract. Constructor option rules are Enbox parity and unsigned
+object staging is Rust-local. No new invariant ID is needed for the Rust helper
+or trait organization: cite these existing invariants and the direct derivation
+sources in [Records construction](../enbox/records.md#typed-recordswrite-construction).
+Historical ledger mapping remains [377](https://github.com/enboxorg/enbox-rust-core/issues/377),
+not an unimplemented constructor behavior.

@@ -7,6 +7,9 @@ repositories:
 upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
 rust-baseline: e37cd466de9030e100f65eddccd8f455cfdf9f09
 rust-authorization-baseline: 8a74ad514ad77a1ed2cf754fb67c4e811d61857b
+rust-typed-construction-baseline: 73e8e10ca3eb278894e86ffda4c4287f8228fa5f
+rust-query-cid-baseline: 407b7d886e3190fad5a4dc8583fed31d2303ded0
+rust-reply-decoding-baseline: 3e42ea3010c568632091fd0baab1a3c1302feb40
 reviewed: 2026-11-30
 related-issues:
   - enbox-rust-core#199
@@ -24,9 +27,9 @@ related-issues:
 This page records the pinned TypeScript runtime and the Rust implementation in
 merged [enbox-rust-core PR 370](https://github.com/enboxorg/enbox-rust-core/pull/370),
 reviewed at `rust-baseline`. The typed authorization-encoding section separately
-records [PR 372](https://github.com/enboxorg/enbox-rust-core/pull/372) at
-`rust-authorization-baseline`; that source reference does not assume the
-correction is present on main before the PR merges.
+records merged [PR 372](https://github.com/enboxorg/enbox-rust-core/pull/372) at
+`rust-authorization-baseline`. The typed core API sections use separate feature
+revisions below; they are not a claim that those changes have merged to main.
 
 The agent-runtime contracts here are implementation contracts or Enbox parity,
 not normative DWN rules. The draft does not prescribe agent sessions, caches,
@@ -181,7 +184,7 @@ integration duties for #312/#193, not new automatic runtime policies.
 
 The RecordsWrite-specific typed encoder at `rust-baseline` (`e37cd466`) used
 the default serde representation for CIDs and emitted JSON byte arrays. The
-reviewed correction in PR 372 applies the established string serializers to
+merged correction in PR 372 applies the established string serializers to
 `RecordsWriteAuthorizationPayload::new`, preserving its public typed inputs,
 fallibility and pre-serialized JWS payload API. The general authorization
 encoder was already correct. The working agent permission backend, which builds
@@ -211,52 +214,80 @@ when only the production serializer correction is removed. Post-signing
 encryption-envelope mutation still fails commitment validation, and generic
 authorization tests/fixtures remain unchanged.
 
-The top-level `Message::create(WriteParameters, signer)` record/context
-derivation limitation is separate and is not fixed by string serialization.
-The admission test supplies the descriptor-implied recordId/contextId to the
-typed helper. Separate discovery confirmed the constructor's missing identity
-derivation, incorrect raw-data CID and skipped/reversed input validation;
-[issue 373](https://github.com/enboxorg/enbox-rust-core/issues/373) tracks the
-complete scoped constructor correction. It is an implementation gap against
-aligned pinned draft/TS rules, not a new authorization policy or a completed fix.
+## Typed core construction and reply APIs
 
-A second independent follow-up,
-[issue 374](https://github.com/enboxorg/enbox-rust-core/issues/374), confirms that
-nonempty MessagesQuery entries emit messageCid as a byte array and cannot parse
-the required CID string form. The proposed correction preserves CID identity
-with canonical string serialization/parsing and leaves feed/progress/visibility
-semantics unchanged. The current nonconformant array form can round-trip in
-Rust, while the required string form fails; typed-only/array-round-trip checks
-do not establish wire compatibility. Real handler-to-JSON coverage is required;
-currently skipped query-replies fixtures do not prove that wire shape.
+The reviewed implementation revisions are pinned independently. The reply-decode
+revision includes the query-CID revision; the construction revision is a separate
+branch. Their publication/merge status is tracked by the linked Rust issues.
 
-[Issue 375](https://github.com/enboxorg/enbox-rust-core/issues/375) separately
-tracks untagged reply-envelope selection. Query/read/subscription bodies can
-become RecordsCount with absent count, losing their modeled data; malformed
-count can fall through to another variant. Status-only and empty-array replies
-have overlapping shapes, so variant reordering or strict unknown-field checks
-cannot establish the originating method. Independent DTO probes and the public
-legacy remote-client API over a mock service reproduce the loss. This is not a
-demonstrated failure of the current agent verifier: its raw-body seam already
-parses concrete method types, while native DWN/FFI/desktop paths construct or
-serialize typed replies.
+| Surface | Rust source revision | Tracking |
+| --- | --- | --- |
+| Public typed RecordsWrite factory | `73e8e10ca3eb278894e86ffda4c4287f8228fa5f` | [373](https://github.com/enboxorg/enbox-rust-core/issues/373) |
+| MessagesQuery entry CID representation | `407b7d886e3190fad5a4dc8583fed31d2303ded0` | [374](https://github.com/enboxorg/enbox-rust-core/issues/374) |
+| Method-bound dynamic reply decode | `3e42ea3010c568632091fd0baab1a3c1302feb40` | [375](https://github.com/enboxorg/enbox-rust-core/issues/375) |
 
-The selected Rust API policy removes context-free Deserialize from Reply and
-requires method-aware decoding, including migration of the existing remote
-HTTP header/body parsers and the conformance helper. This is a public Rust
-compile-time migration under contract review, not a normative DWN rule or a
-new wire discriminator. Preserve modeled body/status data and existing unknown
-property tolerance; a malformed known member must not select another method.
-Nonempty string-CID MessagesQuery acceptance depends on issue 374. Subscription
-member parity, raw unknown-property preservation, transport/client retirement
-and legacy sync expansion remain outside this correction.
+### Typed RecordsWrite factory
 
-None of these follow-ups is implemented by PR 372. Their full behavioural
-contracts require human approval before production changes; selecting the API
-migration policy does not approve implementation. Reply-selection source
-anchors at the authorization revision are `src/interfaces/replies/mod.rs`,
-`crates/dwn-rs-remote/src/jsonrpc/http.rs` and the concrete parse pattern in
-`crates/dwn-rs-agent/src/dwn/response.rs`.
+At its construction revision, `Message::create(WriteParameters, Some(signer))`
+validates the supported data branches, finalizes the descriptor, derives absent
+recordId from that descriptor plus semantic Author, and derives root/child
+contextId before signing. Author delegation uses the grantor as Author while the
+delegate remains Signer. Supplied recordId is preserved for updates; raw data
+uses the protocol UnixFS importer and byte length. Unsigned construction retains
+an explicit recordId without inventing identity or a signature.
+
+This closes the factory limitation discovered alongside the encoder correction;
+the encoder's helper-level admission test remains a separate proof. Construction
+success still does not supply a missing parent/initial write or grant authority.
+See [Records construction](records.md#typed-recordswrite-construction) for source
+classification and [its native matrix](../conformance/records.md#typed-factory-regression-coverage).
+The permissions backend's existing direct payload construction is unchanged.
+
+### MessagesQuery entry CID
+
+At its query-CID revision, QueryEntry retains a typed CID while messageCid emits
+and accepts canonical CID strings. CIDv0/v1 identity and version are preserved;
+malformed strings and the old byte-array representation are rejected. The old
+array form could round-trip in Rust even though conformant strings failed, so
+Rust-only round-trips were insufficient evidence of wire compatibility.
+
+Real nonempty handler replies now assert the string member through both JSON
+value/string egress forms, full/default and cidsOnly shaping, with direct entry
+parse controls. Feed ordering, authorization, cursor/gap data and payload
+omissions retain their previous semantics. See the
+[wire regression checklist](../conformance/queries-and-visibility.md#messagesquery-cid-wire-coverage).
+
+### Method-bound replies and API migration
+
+At its reply-decoding revision, Reply no longer implements Deserialize; serde
+calls targeting Reply or Response<Reply> must migrate at compile time. Serialize
+and Response<concrete body> parsing remain available. `Reply::decode_for_method`
+selects the body using the originating request's MessageKind. Status-only bytes
+use that method's default body; unit-body methods use Empty. A malformed known
+member returns an error instead of falling through to another optional-field
+variant. Unknown/unmodeled members retain existing ignore behaviour; overlapping
+valid shapes do not prove semantic misrouting.
+
+Both legacy remote-client HTTP branches share the method-bound decoder, and the
+six existing conformance fixture stubs decode by their known handler. The
+transport Service bounds and stream handling are unchanged. The current agent
+verifier already used concrete parsing on a raw body, and native DWN/FFI/desktop
+paths construct or serialize replies rather than using the old enum decoder.
+
+This API/empty-body policy is a Rust implementation detail, not normative DWN
+or a new wire discriminator. No subscription nesting, position/support parity,
+unknown-property preservation, client retirement or legacy sync expansion is
+claimed. See [typed Rust reply decoding](../implementation/error-model.md#typed-rust-reply-decoding)
+and [its regression coverage](../conformance/queries-and-visibility.md#method-bound-reply-regression-coverage).
+
+### Coverage still owned by fixture infrastructure
+
+The native regressions above pass at their pinned revisions. All eight captured
+query-replies cases remain known_gap: executing their durable-feed seeds and
+projected expectations is [376](https://github.com/enboxorg/enbox-rust-core/issues/376).
+The historical DIF identity/context ledger mapping is separately tracked by
+[377](https://github.com/enboxorg/enbox-rust-core/issues/377). Neither task is
+silently declared complete by these native regression tests.
 
 Source anchors at the authorization reference revision:
 `crates/dwn-rs-core/src/auth/jws.rs`, `src/ser.rs`,
