@@ -1,7 +1,7 @@
 ---
 domain: implementation
 kind: guide
-reviewed: 2026-08-28
+reviewed: 2026-12-01
 ---
 
 # Conformance Testing Strategy
@@ -24,7 +24,7 @@ Every semantic area should include:
 
 ## Fixture design
 
-Prefer small canonical message sets with explicit expected outcomes. Keep signed fixtures immutable so implementations can consume exactly the same bytes/CIDs.
+Prefer small canonical message sets with explicit expected outcomes. Keep signed fixtures immutable so implementations can consume exactly the same bytes/CIDs. Where a corpus is derived rather than captured, declare every repaired input and identity in the fixture, and make unknown lanes, directives or missing seeds fail rather than be ignored.
 
 For distributed semantics, generate permutations of the same message set and assert convergence of:
 

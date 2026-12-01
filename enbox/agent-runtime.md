@@ -10,7 +10,8 @@ rust-authorization-baseline: 8a74ad514ad77a1ed2cf754fb67c4e811d61857b
 rust-typed-construction-baseline: 4b7a039f8b11c672983a9922f040fc088b28069d
 rust-query-cid-baseline: 01c9fc29feaa1decd3245a58e392ef349c78f2a2
 rust-reply-decoding-baseline: 5268b19d96adb5729e207c603d6200085e180a54
-reviewed: 2026-11-30
+rust-query-fixture-baseline: ab60131f4045e3b6652280a18b5c6c5046a017c9
+reviewed: 2026-12-01
 related-issues:
   - enbox-rust-core#199
   - enbox-rust-core#311
@@ -282,12 +283,14 @@ unknown-property preservation, client retirement or legacy sync expansion is
 claimed. See [typed Rust reply decoding](../implementation/error-model.md#typed-rust-reply-decoding)
 and [its regression coverage](../conformance/queries-and-visibility.md#method-bound-reply-regression-coverage).
 
-### Coverage still owned by fixture infrastructure
+### Coverage owned by fixture infrastructure
 
-The native regressions above pass at their pinned revisions. All eight captured
-query-replies cases remain known_gap: executing their durable-feed seeds and
-projected expectations is [376](https://github.com/enboxorg/enbox-rust-core/issues/376).
-The historical DIF identity/context ledger mapping is separately tracked by
+The native regressions above pass at their pinned revisions. The eight
+`query-replies` scenario IDs now execute through the production handler, real
+store transition, admitted grant and reader-less lanes described in
+[MessagesQuery fixture execution](../conformance/queries-and-visibility.md#messagesquery-fixture-execution);
+that section pins the implementing revision. The historical DIF
+identity/context ledger mapping is separately tracked by
 [377](https://github.com/enboxorg/enbox-rust-core/issues/377). Neither task is
 silently declared complete by these native regression tests.
 
