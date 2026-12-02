@@ -5,7 +5,7 @@ repositories:
   - enboxorg/enbox
   - enboxorg/enbox-rust-core
 upstream-baseline: c63bf424ac0997583db825e8a5fddf1507d30c40
-reviewed: 2026-09-13
+reviewed: 2026-12-02
 related-issues:
   - enbox-rust-core#191
   - enbox-rust-core#207
@@ -21,7 +21,7 @@ Both implementations share the record-encryption mechanics:
 
 - A256CTR content encryption,
 - X25519-HKDF-SHA256+A256KW key agreement/wrapping,
-- protocolPath and roleAudience derivation shapes,
+- modulePath and roleAudience derivation shapes,
 - encryption envelope validation.
 
 There is one record-encryption format. The older JWE record shape — a
@@ -127,14 +127,14 @@ their absence today says nothing about what was authorized then.
 ## Grant-key delivery records
 
 Separately-identified clients and agents receive decryption keys through two
-immutable record types under the fixed core protocol
-`https://identity.foundation/dwn/protocols/encryption`, which is resolved by
+immutable record types under the fixed core module
+`https://identity.foundation/dwn/modules/encryption`, which is resolved by
 lookup precedence and never installed: `grantKey` carries an encrypted
 (`encryptionRequired`) payload the node never decrypts, and `wrappedGrantKey`
 carries a plaintext wrapped envelope validated against the vendored
 `wrapped-grant-key-envelope.json` schema. Both are created by anyone, readable
-only by the delivery recipient, tagged with `grantId`, `protocol`, `keyId`
-(43-character base64url thumbprint shape) and optional `protocolPath`, and
+only by the delivery recipient, tagged with `grantId`, `module`, `keyId`
+(43-character base64url thumbprint shape) and optional `modulePath`, and
 limited to 30,000 inline bytes.
 
 Admission checks a delivery at its signed timestamp: representation, tags,
@@ -147,15 +147,24 @@ never becomes latest state. Admission errors carry stable identities, with
 missing grants and missing history kept distinct from scope denial so
 dependency repair can retry.
 
-Coverage (`ENBOX-ENC-003`) is directional: a protocol-wide Read grant covers
-the protocol key and every path; a path Read grant covers its subtree plus
+Delivery records join the replication feed's encryption domain. An
+encryption-module record whose `module` tag is the string `M` contributes to
+`enc:M` in addition to the global domain and `module:<encryption module>`, so a
+canonical module-only `MessagesQuery`/`MessagesSubscribe` scope
+(`module:M ^ perm:M ^ enc:M`) spans the application module's own records, its
+tagged permission records, and its standalone key deliveries. A missing or
+non-string `module` tag contributes no `enc:` domain, and application-local
+`$encryption/*` control records stay in their own `module:<app>` domain.
+
+Coverage (`ENBOX-ENC-003`) is directional: a module-wide Read grant covers
+the module key and every path; a path Read grant covers its subtree plus
 keyed local roles its subtree reads through; Write grants cover only keyed
 local roles, restricted to the grant subtree when path-scoped. A path-scoped
-grant never covers a protocol-scoped key.
+grant never covers a module-scoped key.
 
 Resolution re-checks at the current time before a key is used: current grant
 activity, any revocation, tag and payload agreement (including an absent
-`protocolPath` on both sides), coverage under the current configuration,
+`modulePath` on both sides), coverage under the current configuration,
 target coverage, the scope-derived derivation path, and the public and
 derived-public thumbprints against the delivered key id. Expiry or revocation
 refuses the key without deleting the admitted delivery, and already-held keys
@@ -201,7 +210,6 @@ across both implementations. What remains is system-level:
 - grant-key / wrapped-key delivery records,
 - key-agreement recipient selection from resolved DID documents,
 - replication/dependency closure for encryption control,
-- encryption-domain fingerprint contribution,
 - cross-protocol audience resolution.
 
 ## Coding-agent rule

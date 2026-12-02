@@ -139,8 +139,31 @@ fields even where the projected expectation lists fewer.
 The corpus remains a derived projection of TypeScript at the pinned commit, not
 a captured 501 exchange. The 501 status is draft-normative; its former fixture
 error projection was unsourced and was removed rather than manufactured in
-product code. Module-scope fingerprint `enc:` parity remains an unresolved
-lead, and wider live TS-server transport remains part of issue 195.
+product code. Module-scope fingerprint membership follows the DWN Sync
+Protocol (`dwn-sync-spec@28932d9`, `spec/spec.md:123–188`) as delegated to by
+the base draft (`dwn-spec@52a42f5`, `spec/spec.md:1174–1188`). The historical
+`e3f6491` embedded fingerprint section listed only the global, protocol, and
+`perm:` domains and remains historical provenance rather than parity
+authority. A canonical module-only filter set composes
+`module:M ^ perm:M ^ enc:M`, any filter naming the Permissions or Encryption
+module fails closed with no fingerprint, and an encryption-module record
+tagged `module: M` joins `enc:M` at write time.
+
+Two behaviours are settled. An empty-string `module: ""` filter is refused a
+fingerprint by Rust while TypeScript folds it into the domain set; Rust keeps
+the refusal as a documented divergence. Module-root `Messages`/`Read` grants
+(`module` set, no `modulePath`/`contextId` selector) are full access in both
+implementations — payload data plus the auxiliary Permissions and Encryption
+shadow filters — whereas grants narrowed by `modulePath` or `contextId` are
+metadata-only and cannot reach core-module support records or
+`ModulesConfigure`.
+
+Rust proves the canonical scope set, the shadow inventory, and the grant tiers
+end to end against signed admission on Memory and SQLite, including replay and
+live delivery. Wider live TypeScript-server transport remains part of issue
+195, and a Sync Protocol vector carrying an encryption-module delivery step,
+with `entries` assertions, is a separate spec follow-up rather than part of
+this corpus.
 
 Classes: DWN-SYNC-004, DWN-REC-001 and DWN-AUTH-003 are normative;
 ENBOX-SYNC-001 and ENBOX-ERR-001 are enbox-parity (adjacent covered-admission
