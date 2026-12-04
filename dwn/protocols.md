@@ -2,7 +2,7 @@
 domain: dwn
 kind: normative
 spec: https://dwn-spec.pages.dev/
-spec-reviewed: 2026-08-28
+spec-reviewed: 2026-12-03
 ---
 
 # Protocols
@@ -23,6 +23,17 @@ Protocol definitions describe:
 - `uses` / `$ref` for cross-protocol composition.
 
 A Record at a protocol path must satisfy both the type definition and the structural/rule-set constraints that govern that path.
+
+Within a type definition:
+
+- a declared `schema` is a URI identifier matched against the Record's
+  descriptor `schema`; omitting it leaves the schema unconstrained, and the URI
+  is not fetched to validate payload data against a schema document;
+- declared `dataFormats` constrain the descriptor `dataFormat` to one of the
+  listed media types; omitting them leaves the format unconstrained.
+
+A `$ref` position resolves its type definition from the referenced protocol's
+`types` map, not from the composing protocol's.
 
 ## Authorization rules
 
@@ -47,6 +58,14 @@ Role records are authorization capabilities and must be handled carefully by vis
 ## Temporal governance
 
 Protocol configuration is temporal state. A Record is validated against the protocol configuration that governs the relevant Record timestamp, not blindly against whatever protocol version is newest today.
+
+The governing timestamp differs by operation. For a new Record it is the
+operation's own timestamp; for an update to an existing Record it is the
+**initial write's** `messageTimestamp`. The configuration selected is the one
+with the greatest `messageTimestamp` at or before that governing timestamp.
+Installing a newer configuration therefore does not retroactively change the
+rules, type definition, or encryption policy applied to updates of Records that
+already exist.
 
 This matters for:
 
@@ -110,6 +129,8 @@ Protocol directives can affect how Records are delivered or selected for visibil
 ## Common traps
 
 - Do not evaluate historical Records only against the newest protocol configuration.
+- Do not resolve an update's governing configuration at the incoming message timestamp; the draft uses the initial write's `messageTimestamp` (`decisions/0011-governing-timestamp-divergence.md`).
+- Do not treat a type's `schema` URI as something to fetch and validate payload data against.
 - Do not treat a protocol role as globally valid outside its context.
 - Do not resolve cross-protocol parents using a same-protocol-only query.
 - Do not treat a soft-deleted parent as unusable ancestry; only `prune` removes ancestry.
