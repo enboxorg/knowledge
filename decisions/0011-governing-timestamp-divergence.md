@@ -15,6 +15,17 @@ governing configuration in two steps:
 2. fetch the configuration message with the greatest `messageTimestamp` ≤ that
    governing timestamp, then resolve rules, types, and encryption policy from it.
 
+Step 1 is unambiguous for updates and ambiguous for initial writes. "The latest
+protocol definition" as a description of the fetched message conflicts with the
+draft's own temporal-governance text: `spec.md:1530` requires config-owned
+checks on stored initial writes to be re-evaluated "against the governing
+protocol definition now known for each record's initial `messageTimestamp`",
+and `spec.md:1773` says records "remain governed by the protocol versions active
+at creation time". This ADR therefore reads the initial-write case as the
+configuration active at the write's own `messageTimestamp`, not the newest
+installed configuration, and records that reading so the update and initial-write
+cases are not read as two different rules.
+
 `enbox-rust-core` follows this. `governing_timestamp` in
 `crates/dwn-rs-core/src/handlers/records/common.rs` returns the incoming
 message's timestamp for an initial write and the retained initial write's
@@ -23,13 +34,16 @@ timestamp for an update. Records admission
 authorization both load the module definition and dependency graph at that
 timestamp.
 
-Current TypeScript Enbox does not. `validateReferentialIntegrity` in
-`packages/dwn-sdk-js/src/core/module-authorization.ts` sets
+Current TypeScript Enbox does not. Both entry points that resolve the module
+graph — `validateReferentialIntegrity` and `authorizeWrite`
+(`packages/dwn-sdk-js/src/core/module-authorization.ts:161`, which fetches the
+existing initial write at `:149`) — set
 `moduleDefinitionTimestamp` from the **incoming message's**
-`descriptor.messageTimestamp`, loads the module graph at that timestamp, and
-then runs `verifyType` against the resolved definition. An update is therefore
+`descriptor.messageTimestamp`, load the module graph at that timestamp, and then
+run `verifyType` against the resolved definition. An update is therefore
 evaluated against whatever module configuration is newest at the update's own
-timestamp, not the configuration that governed the initial write.
+timestamp, not the configuration that governed the initial write. Any parity fix
+must correct both entry points.
 
 Per ADR 0001's source hierarchy, this is a `TS != Spec` divergence, but in the
 opposite direction from the usual parity case: here the draft is the authority
@@ -43,14 +57,17 @@ classification covers wire spelling, not this temporal admission rule.
    definition, rule set, type definition, and encryption policy that governed
    the retained initial write remain the governing configuration. A newer
    module configuration does not retroactively re-govern an existing record's
-   update admission.
+   update admission. For an initial write the governing configuration is the
+   one active at the write's own `messageTimestamp`, the reading argued in
+   Context from `spec.md:1530`/`:1773`; a configuration installed later does
+   not govern a backdated new write.
 2. **Current TypeScript Enbox is documented as diverging here**, rather than
    being treated as the parity target for this rule. Rust parity work must not
    "fix" this by adopting incoming-message-time resolution without an explicit
    decision to do so.
 3. **Contract classes stay separate.** "A write must satisfy the resolved type
-   definition" is draft-anchored normative semantics (`DWN-PROTO-001`) and is
-   resolved at the governing timestamp (`DWN-PROTO-004`). The
+   definition" follows from `DWN-PROTO-001` and is resolved at the governing
+   timestamp (`DWN-PROTO-004`). The
    `ModuleAuthorizationInvalidType`, `ModuleAuthorizationInvalidSchema`, and
    `ModuleAuthorizationIncorrectDataFormat` reply spellings are `enbox-parity`
    (`ENBOX-ERR-001`, ADR 0010 §3) and are never promoted to normative DWN

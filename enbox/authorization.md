@@ -5,6 +5,7 @@ repositories:
   - enboxorg/enbox
   - enboxorg/enbox-rust-core
 upstream-baseline: c63bf424ac0997583db825e8a5fddf1507d30c40
+module-type-admission-upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
 reviewed: 2026-12-03
 related-issues:
   - enbox-rust-core#186
@@ -72,6 +73,9 @@ Protocol authorization derives actions from operation type and Record authorship
 Role-based authorization is live state: a role record must currently satisfy the role/path/context requirements when a new operation invokes it.
 
 ## Module type admission and governing timestamp
+
+This section uses the feature-specific admission baseline in front matter; the
+older page-wide upstream-baseline is retained for the rest of the page.
 
 For a `RecordsWrite` that declares a module, Rust resolves the module
 definition and dependency graph at the record's governing timestamp

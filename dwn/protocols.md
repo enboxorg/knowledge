@@ -24,13 +24,13 @@ Protocol definitions describe:
 
 A Record at a protocol path must satisfy both the type definition and the structural/rule-set constraints that govern that path.
 
-Within a type definition:
-
-- a declared `schema` is a URI identifier matched against the Record's
-  descriptor `schema`; omitting it leaves the schema unconstrained, and the URI
-  is not fetched to validate payload data against a schema document;
-- declared `dataFormats` constrain the descriptor `dataFormat` to one of the
-  listed media types; omitting them leaves the format unconstrained.
+Within a type definition, the structural constraint is normative: a Record must
+satisfy the resolved type definition. Current Enbox (`verifyType`) realizes the
+comparison as exact descriptor `schema` equality against the declared `schema`,
+`dataFormats` membership for the descriptor `dataFormat`, and treats an omitted
+`schema` or `dataFormats` as unconstrained; the draft does not specify the
+comparison mechanics. At admission, no schema document is fetched or applied to
+payload data: `schema` identifies a schema, it does not validate the payload.
 
 A `$ref` position resolves its type definition from the referenced protocol's
 `types` map, not from the composing protocol's.
@@ -60,9 +60,12 @@ Role records are authorization capabilities and must be handled carefully by vis
 Protocol configuration is temporal state. A Record is validated against the protocol configuration that governs the relevant Record timestamp, not blindly against whatever protocol version is newest today.
 
 The governing timestamp differs by operation. For a new Record it is the
-operation's own timestamp; for an update to an existing Record it is the
-**initial write's** `messageTimestamp`. The configuration selected is the one
-with the greatest `messageTimestamp` at or before that governing timestamp.
+operation's own timestamp — the consistent reading of the draft's
+temporal-governance text, not "whatever configuration is newest"; for an update
+to an existing Record it is the **initial write's** `messageTimestamp`
+(`decisions/0011-governing-timestamp-divergence.md`). The configuration selected
+is the one with the greatest `messageTimestamp` at or before that governing
+timestamp.
 Installing a newer configuration therefore does not retroactively change the
 rules, type definition, or encryption policy applied to updates of Records that
 already exist.
@@ -130,7 +133,7 @@ Protocol directives can affect how Records are delivered or selected for visibil
 
 - Do not evaluate historical Records only against the newest protocol configuration.
 - Do not resolve an update's governing configuration at the incoming message timestamp; the draft uses the initial write's `messageTimestamp` (`decisions/0011-governing-timestamp-divergence.md`).
-- Do not treat a type's `schema` URI as something to fetch and validate payload data against.
+- Do not fetch or apply a schema document to payload data at admission; `schema` is an identifier there. A decrypting recipient must still validate the plaintext against it.
 - Do not treat a protocol role as globally valid outside its context.
 - Do not resolve cross-protocol parents using a same-protocol-only query.
 - Do not treat a soft-deleted parent as unusable ancestry; only `prune` removes ancestry.

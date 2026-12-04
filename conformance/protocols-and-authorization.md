@@ -21,7 +21,7 @@ Use with `dwn/protocols.md` and `dwn/authorization.md`.
 ## Module type admission
 
 - [ ] A write at a declared module path is admitted only when the resolved type definition permits it; an undeclared path or type is rejected (`DWN-PROTO-001`).
-- [ ] When a type declares `schema`, the descriptor `schema` must equal it exactly; when the type omits `schema`, the descriptor schema is unconstrained. No schema document is fetched or used to validate payload data.
+- [ ] When a type declares `schema`, the descriptor `schema` matches it; current Enbox compares exactly, without normalization, and an omitted `schema` leaves the descriptor schema unconstrained. At admission, no schema document is fetched or applied to payload data.
 - [ ] When a type declares `dataFormats`, the descriptor `dataFormat` must be a member of that list; when the type omits `dataFormats`, the data format is unconstrained.
 - [ ] A `$ref` position takes its type `schema`/`dataFormats` from the referenced module's `types`, not the composing module's.
 - [ ] An update resolves the module definition, rule set, and type definition at the retained initial write's `messageTimestamp`, not the update's own timestamp (`DWN-PROTO-001`, `DWN-PROTO-004`; draft-faithful — see ADR 0011).
