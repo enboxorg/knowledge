@@ -2,7 +2,7 @@
 domain: dwn
 kind: normative
 spec: https://dwn-spec.pages.dev/
-spec-reviewed: 2026-08-28
+spec-reviewed: 2026-12-03
 ---
 
 # Protocols
@@ -23,6 +23,17 @@ Protocol definitions describe:
 - `uses` / `$ref` for cross-protocol composition.
 
 A Record at a protocol path must satisfy both the type definition and the structural/rule-set constraints that govern that path.
+
+Within a type definition, the structural constraint is normative: a Record must
+satisfy the resolved type definition. Current Enbox (`verifyType`) realizes the
+comparison as exact descriptor `schema` equality against the declared `schema`,
+`dataFormats` membership for the descriptor `dataFormat`, and treats an omitted
+`schema` or `dataFormats` as unconstrained; the draft does not specify the
+comparison mechanics. At admission, no schema document is fetched or applied to
+payload data: `schema` identifies a schema, it does not validate the payload.
+
+A `$ref` position resolves its type definition from the referenced protocol's
+`types` map, not from the composing protocol's.
 
 ## Authorization rules
 
@@ -47,6 +58,17 @@ Role records are authorization capabilities and must be handled carefully by vis
 ## Temporal governance
 
 Protocol configuration is temporal state. A Record is validated against the protocol configuration that governs the relevant Record timestamp, not blindly against whatever protocol version is newest today.
+
+The governing timestamp differs by operation. For a new Record it is the
+operation's own timestamp — the consistent reading of the draft's
+temporal-governance text, not "whatever configuration is newest"; for an update
+to an existing Record it is the **initial write's** `messageTimestamp`
+(`decisions/0011-governing-timestamp-divergence.md`). The configuration selected
+is the one with the greatest `messageTimestamp` at or before that governing
+timestamp.
+Installing a newer configuration therefore does not retroactively change the
+rules, type definition, or encryption policy applied to updates of Records that
+already exist.
 
 This matters for:
 
@@ -110,6 +132,8 @@ Protocol directives can affect how Records are delivered or selected for visibil
 ## Common traps
 
 - Do not evaluate historical Records only against the newest protocol configuration.
+- Do not resolve an update's governing configuration at the incoming message timestamp; the draft uses the initial write's `messageTimestamp` (`decisions/0011-governing-timestamp-divergence.md`).
+- Do not fetch or apply a schema document to payload data at admission; `schema` is an identifier there. A decrypting recipient must still validate the plaintext against it.
 - Do not treat a protocol role as globally valid outside its context.
 - Do not resolve cross-protocol parents using a same-protocol-only query.
 - Do not treat a soft-deleted parent as unusable ancestry; only `prune` removes ancestry.

@@ -25,6 +25,7 @@ Prefer focused ADR-style documents over broad design essays.
 - [ADR 0008: did:dht Targets External Spec with Selective Enbox Parity](0008-did-dht-external-spec-parity.md)
 - [ADR 0009: Agent Vault HD Derivation Moves to BIP-43 v2 with Dual-Derive Fallback](0009-vault-hd-derivation-v2.md)
 - [ADR 0010: Adopt Enbox `Modules` Wire Vocabulary as Enbox Parity](0010-protocols-to-modules-parity.md)
+- [ADR 0011: Updates Resolve Module Authorization at the Initial Write's `messageTimestamp`](0011-governing-timestamp-divergence.md)
 
 ## Lifecycle
 

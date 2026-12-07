@@ -5,7 +5,8 @@ repositories:
   - enboxorg/enbox
   - enboxorg/enbox-rust-core
 upstream-baseline: c63bf424ac0997583db825e8a5fddf1507d30c40
-reviewed: 2026-08-28
+module-type-admission-upstream-baseline: 1d02b19555f256ecb9f7df5a47048425c549a6d7
+reviewed: 2026-12-03
 related-issues:
   - enbox-rust-core#186
   - enbox-rust-core#177
@@ -70,6 +71,41 @@ A later revocation does not retroactively invalidate an already-valid historical
 Protocol authorization derives actions from operation type and Record authorship. Updates and deletes by the original semantic Author differ from co-update/co-delete operations by another principal.
 
 Role-based authorization is live state: a role record must currently satisfy the role/path/context requirements when a new operation invokes it.
+
+## Module type admission and governing timestamp
+
+This section uses the feature-specific admission baseline in front matter; the
+older page-wide upstream-baseline is retained for the rest of the page.
+
+For a `RecordsWrite` that declares a module, Rust resolves the module
+definition and dependency graph at the record's governing timestamp
+(`governing_timestamp` in `crates/dwn-rs-core/src/handlers/records/common.rs`):
+the incoming message's timestamp for an initial write, and the retained initial
+write's `messageTimestamp` for an update. `EffectivePolicy` and module
+authorization use that one snapshot for rule sets, type lookup, key agreement,
+and `encryptionRequired`.
+
+Current Rust enforces that the module path resolves to a declared local record
+type (`ModuleAuthorizationInvalidType`). It does not yet compare the
+descriptor's `schema` or `dataFormat` with the resolved type definition;
+current TypeScript Enbox does, in `verifyType`
+(`packages/dwn-sdk-js/src/core/module-authorization-validation.ts`).
+
+Current TypeScript Enbox also resolves the module graph at the **incoming
+message's** timestamp, so an update is evaluated against the newest
+configuration rather than the configuration that governed the initial write.
+That is a divergence from the DWN draft; Rust follows the draft and treats
+TypeScript as the diverging side for this rule. See
+`decisions/0011-governing-timestamp-divergence.md`.
+
+Observable consequence: when a module type's `schema`, `dataFormats`, or rule
+set changes between an initial write and an update, Rust and current TypeScript
+Enbox can disagree on admission, because they resolve different configuration
+versions. Treat either outcome as source-specific, not as universal DWN
+semantics. The structural constraint is normative (`DWN-PROTO-001`,
+`DWN-PROTO-004`); the `ModuleAuthorizationInvalidType`,
+`ModuleAuthorizationInvalidSchema`, and `ModuleAuthorizationIncorrectDataFormat`
+reply spellings are `enbox-parity` (`ENBOX-ERR-001`, ADR 0010 §3).
 
 ## Implementation caution
 
