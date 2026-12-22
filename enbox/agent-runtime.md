@@ -13,6 +13,7 @@ rust-reply-decoding-baseline: 5268b19d96adb5729e207c603d6200085e180a54
 rust-query-fixture-baseline: f2b1b977e403e6e1e48c243c987ab3404340f4b9
 reviewed: 2026-12-01
 related-issues:
+  - enbox-rust-core#434
   - enbox-rust-core#199
   - enbox-rust-core#311
   - enbox-rust-core#312
@@ -47,8 +48,9 @@ underlying permission semantics.
   recovery orchestration and durable session/revocation-retry bindings belong
   to `@enbox/auth` and the Rust work tracked by #312.
 - Connect approval, refresh selection, revocation and disconnect policy belong
-  to #193. Generic runtime controls execute the owner's decisions; they do not
-  infer Connect status or duplicate that state machine.
+  to #193 and are specified in [connect.md](connect.md). Generic runtime
+  controls execute the owner's decisions; they do not infer Connect status or
+  duplicate that state machine.
 - Host UI, secure platform implementation and background scheduling remain
   host concerns. Managed DWN tenant registration is explicit, never a side
   effect of constructing a session or querying permissions.
