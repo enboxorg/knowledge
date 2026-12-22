@@ -23,7 +23,7 @@
   },
   {
     "id": "ENBOX-CONNECT-003",
-    "statement": "The SAS derives 3-of-9 symbols via HKDF-SHA256 with salt SHA256(requestJwe) and info including enbox/connect/v2/sas, rejecting an all-zero X25519 shared secret, and selection verification is unordered-set and single-use. Verification before any grant is minted is a wallet-caller obligation, not kernel-enforced in TS; the app side refuses a relay response without a verified wallet handshake.",
+    "statement": "The SAS derives 3-of-9 symbols via HKDF-SHA256 with salt SHA256(requestJwe) and info including enbox/connect/v2/sas, rejecting an all-zero X25519 shared secret, and selection verification is unordered-set and single-use. Verification before any grant is minted is a wallet-caller obligation, not kernel-enforced in TS; the app side refuses a relay response when a handshake was configured but arrives without a verified wallet handshake.",
     "contract": "enbox-parity",
     "sources": [
       "enbox/connect.md"
@@ -135,7 +135,7 @@
   },
   {
     "id": "ENBOX-CONNECT-013",
-    "statement": "An owner-authentication response contains exactly its specified keys and no delegate, grant or key material, so it cannot establish a delegated session; authenticate requests are safely rejected until the owner-auth port lands, and replay protection exists only when a replay store is supplied.",
+    "statement": "An owner-authentication response contains exactly its specified keys and no delegate, grant or key material, so it cannot establish a delegated session; authenticate requests never mint delegate material, and replay protection exists only when a replay store is supplied.",
     "contract": "enbox-parity",
     "sources": [
       "enbox/connect.md"

@@ -53,10 +53,11 @@ module definition with `requireKeyAgreement: false`
 (`envelope.ts:269-293`); that validation happens inside the envelope
 assert, before any consent UI (`ENBOX-CONNECT-001`).
 
-A response is a Compact JWE sealed to the wallet's ephemeral key:
-`alg: ECDH-ES`, `apu` = base64url of the request `state`, and `apv` =
-the wallet ephemeral public key's `x` — `apv` is present only when a
-handshake key is supplied (`envelope.ts:568-585`). A `responseSecret`
+A response is a Compact JWE sealed to the request's `responseKey`
+(the app's fresh ephemeral X25519 public key, `provider.ts:129`):
+`alg: ECDH-ES`, `apu` = base64url of the request `state`, and when a
+handshake key is supplied `apv` carries `walletEpk.x`
+(`envelope.ts:568-585`). A `responseSecret`
 is instead mixed into CEK derivation; it is never an `apv` value, and
 the two are mutually exclusive — sealing with both throws
 (`envelope.ts:560`) (`ENBOX-CONNECT-002`).
@@ -70,7 +71,7 @@ Opening a response enforces, in order:
 
 1. JWE decryption under the `ECDH-ES`/`XC20P` allowlist, with `apv`
    rejected outright when no handshake key is expected
-   (`envelope.ts:639`, `envelope.ts:467-474`).
+   (`envelope.ts:639`, `envelope.ts:654-656`).
 2. Context binding: `exp > iat` (`envelope.ts:678`), `iat` no more
    than 60 s in the future (`envelope.ts:49`, `envelope.ts:681`), not
    expired (`envelope.ts:684`), and `aud`/`nonce`/`state`/provider
@@ -92,15 +93,16 @@ HKDF-SHA256 with `salt = SHA256(requestJwe)` and an info string
 including `enbox/connect/v2/sas` (`sas.ts:46`, `sas.ts:178-194`), so
 the code is bound to the exact request bytes. Selection verification
 is unordered-set comparison and strictly single-use
-(`sas.ts:252-272`, `sas.ts:307`, `sas.ts:313-319`). Golden vector:
+(`sas.ts:257-278`, `sas.ts:307`, `sas.ts:313-319`). Golden vector:
 keys `0x11`/`0x22` yield `[31, 23, 30]`
-(`connect/tests/sas.spec.ts:86`).
+(`packages/connect/tests/sas.spec.ts:86`).
 
 Verification ordering is a caller obligation, not kernel-enforced:
 the kernel docs assign it to the wallet side (`sas.ts:11-16`), and no
 production caller of `verifySelection` exists in `packages/*/src` or
 apps at the pin. The app side separately refuses a relay response
-arriving "without a verified wallet handshake"
+when a handshake was configured but it arrives "without a verified
+wallet handshake"
 (`client.ts:259-261`). See the gaps table (`ENBOX-CONNECT-003`).
 
 ## Wallet approval ceremony
@@ -113,7 +115,7 @@ caller passes the result to `provider.sealApprovedResponse`
 1. Clone the request and assert the exact permission-request shape
    (`connect-approval.ts:1001-1005`).
 2. Prepare authentication: establish the expected provider DID
-   (rejecting `authenticate` requests here, `connect-approval.ts:965-967`)
+   (rejecting `authenticate` requests here, `connect-approval.ts:964-966`)
    and origin (`connect-approval.ts:1009`, `connect-approval.ts:964-977`).
 3. Resolve module URIs/plans, session TTL and the delegate
    (`connect-approval.ts:1029-1037`; TTL at `connect-approval.ts:288-312`).
@@ -135,7 +137,7 @@ caller passes the result to `provider.sealApprovedResponse`
    condition at `connect-approval.ts:340-343`). `requiresKeyAgreement`
    is true when any module type sets `encryptionRequired` or any rule
    set sets `$role`
-   (`dwn-sdk-js/src/utils/modules.ts:167-179`) (`ENBOX-CONNECT-007`).
+   (`packages/dwn-sdk-js/src/utils/modules.ts:167-179`) (`ENBOX-CONNECT-007`).
 8. Create revocation grants: creation is required locally, fan-out to
    endpoints is best-effort with a 5 s bound
    (`connect-approval.ts:1179-1226`, `connect-approval.ts:96`)
@@ -205,15 +207,16 @@ and on interrupted-disconnect recovery (`restore.ts:188`,
 
 ## Transports
 
-Connect is transport-agnostic; three carriers exist at the pin.
+Connect is transport-agnostic; three carriers exist at the pin:
+relay, redirect, and popup/postMessage.
 
 - **Relay** (`relay-transport.ts`): PAR/callback/complete/token/
   handshake polling against the relay server. `state` values match
-  `^[A-Za-z0-9_-]{1,256}$` (`envelope.ts:76`). The server itself is
-  tracked separately from this page.
-- **Wallet URI** (`uri.ts:42-44`): the request travels in the URI
-  fragment as `request_uri` plus `encryption_key`; parsing accepts
-  hash-only fragments (`uri.ts:73`).
+  `^[A-Za-z0-9_-]{1,256}$` (`envelope.ts:76`). The wallet URI is the
+  relay handoff: the request travels in its fragment as `request_uri`
+  plus `encryption_key` (`uri.ts:42-44`); parsing accepts hash-only
+  fragments (`uri.ts:73`). The server itself is tracked separately
+  from this page.
 - **Redirect** (`redirect.ts`, `envelope.ts:172-225`): `redirectUri`
   must be HTTPS or loopback, carry no credentials or fragment, and —
   unlike other URLs — no query (`envelope.ts:210-211`); length ≤ 2048
@@ -228,7 +231,9 @@ Connect is transport-agnostic; three carriers exist at the pin.
   (`dweb-connect-client.ts:99-101`) and host-owned, not Rust
   behaviour. TS hardening present: origin+source pinning
   (`dweb-connect-messages.ts:111-125`) and outbound `targetOrigin`
-  pinned, never `'*'`.
+  pinned to the wallet origin, never `'*'`
+  (`dweb-connect-client.ts:226`, `dweb-connect-client.ts:262`,
+  `dweb-connect-client.ts:295`).
 
 ## Owner authentication
 
@@ -243,9 +248,8 @@ exists only when the caller supplies a `replayStore`
 (`client.ts:430-439`, entry `wallet-connect-client.ts:219-227`).
 The authentication response has an exact 8-key shape with no
 delegate or grant material possible (`envelope.ts:371-381`)
-(`ENBOX-CONNECT-013`). Safe rejection of `authenticate` remains
-required until the owner-auth port lands (`provider.ts:99`,
-`connect-approval.ts:965-967`).
+(`ENBOX-CONNECT-013`). `authenticate` requests never mint delegate
+material (`provider.ts:99`, `connect-approval.ts:964-966`).
 
 ## Known TS gaps
 
@@ -255,7 +259,7 @@ enbox-rust-core packet that owns the hardening decision.
 
 | # | Gap | Anchor | TS truth | Porting risk | Deciding child |
 | --- | --- | --- | --- | --- | --- |
-| 1 | SAS verification has no production caller | `sas.ts:11-16` | Wallet-caller obligation; app refuses unverified relay handshake (`client.ts:259-261`) | Grants mintable without user-confirmed SAS if the obligation is dropped | #435/#436 |
+| 1 | SAS verification has no production caller | `sas.ts:11-16` | Wallet-caller obligation; app refuses a relay response when a handshake was configured but unverified (`client.ts:259-261`) | Grants mintable without user-confirmed SAS if the obligation is dropped | #435/#436 |
 | 2 | Validator checks no expiry/revoked/superseded | `validate-grants.ts:21-118` | Only grantor/grantee binding, scope subset, ≥ 1 non-revocation grant | Treating validation as "usable" admits expired/revoked grants | #437 |
 | 3 | Illegal scope caught late, no rollback | `connect-approval.ts:314-333` | Assert runs inside grant creation, after delegate mint + module installs; no rollback anywhere | Blind port leaves minted delegates/installed modules on illegal-scope requests | #436 |
 | 4 | No in-ceremony subsetting | `connect-approval.ts:1113-1127` | `delegateGrants` = requested scopes + appended revocation grants | Assuming a subsetting step that does not exist | #436/#437 |
@@ -269,7 +273,7 @@ enbox-rust-core packet that owns the hardening decision.
 
 Role-audience modules are refused in Rust until #275 lands — a
 documented divergence, not TS parity. TS does not refuse them:
-`requiresKeyAgreement` (`dwn-sdk-js/src/utils/modules.ts:167-179`)
+`requiresKeyAgreement` (`packages/dwn-sdk-js/src/utils/modules.ts:167-179`)
 is true when any `$role: true` rule set exists, and such modules
 flow through the same approval ceremony. Rust refusal is therefore
 recorded here only: no ADR, and no `ENBOX-CONNECT` parity invariant
