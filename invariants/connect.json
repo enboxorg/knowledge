@@ -1,0 +1,147 @@
+[
+  {
+    "id": "ENBOX-CONNECT-001",
+    "statement": "A Connect request is admitted only as a signed EdDSA did:jwk JWT (signer equal to clientDid, kid resolved locally) carried in a Compact JWE with enc XC20P and alg in the dir/ECDH-ES allowlist, whose permissionRequests have the exact {moduleDefinition, permissionScopes} shape with every module definition and scope validated before consent; extra keys are rejected.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#435"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-002",
+    "statement": "A Connect response is bound to its request and opening context: the JWE is ECDH-ES with apu equal to base64url(state), apv present only as the wallet ephemeral public key x when a handshake key is expected, and responseSecret mixed into CEK derivation mutually exclusive with a handshake key; opening requires aud, nonce, state and provider equality, exp greater than iat, iat within 60 seconds of clock skew, and not-expired. The 600-second response TTL is mint-side only and imposes no open-time maximum lifetime.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#435"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-003",
+    "statement": "The SAS derives 3-of-9 symbols via HKDF-SHA256 with salt SHA256(requestJwe) and info including enbox/connect/v2/sas, rejecting an all-zero X25519 shared secret, and selection verification is unordered-set and single-use. Verification before any grant is minted is a wallet-caller obligation, not kernel-enforced in TS; the app side refuses a relay response when a handshake was configured but arrives without a verified wallet handshake.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#435",
+      "enbox-rust-core#436",
+      "enbox-rust-core#438"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-004",
+    "statement": "Wallet approval fails closed in TS order: exact permission-request assert, authentication/provider preparation (authenticate rejected), module/plan/TTL/delegate resolution, delegate mint-or-supplied, module preparation in uses order (failure aborts before grants, with no rollback), then permission-grant creation in which illegal scopes (Records Query/Subscribe/Count and Modules.Configure) are rejected and granted scopes are exactly the requested scopes with no in-ceremony subsetting. Response sealing is a separate provider step after approval returns.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#436"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-005",
+    "statement": "Session TTL resolves as approved TTL if present, else requested TTL, else 3600 seconds; the resolved value is floored, non-finite or non-positive values are rejected, and the result is clamped to a maximum of 7776000 seconds (90 days).",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#436"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-006",
+    "statement": "Grant fan-out requires every item to be accepted by at least one endpoint, bounded by a 1500ms quorum tail grace; revocation-grant creation is required locally while its fan-out is best-effort within 5 seconds.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#436"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-007",
+    "statement": "Grant keys are created only when the module requires key agreement (any encryptionRequired module type or any $role rule set) and the requested scopes include Records.Read; neither condition alone suffices.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#436"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-008",
+    "statement": "App grant validation binds every grant's grantor to the connected DID and grantee to the delegate before any revocation exemption, requires each granted scope to be a subset of some requested scope (extra granted fields do not fail), and requires at least one non-revocation grant. This validator performs no expiry, revoked or superseded check; those belong to status derivation.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#437"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-009",
+    "statement": "Connection status is derived only from an identical complete grant set, otherwise none; the expiring-soon threshold is min(3600, 10% of grant lifetime) seconds, and precedence is revoked over expired over expiring-soon over active.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#437"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-010",
+    "statement": "Session refresh is atomic with respect to the delegate: same-delegate checks run before and after the refresh exchange, and a denied refresh leaves the old session active and untouched.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#437"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-011",
+    "statement": "Disconnect stages the revocation-retry journal entry before removing the session and stops sync before revoking; retry is a single pass with no backoff and the journal is retained across restarts (cap 4096 entries). Restore suppresses work for an interrupted disconnect. The delegate is retired only when no revocations remain pending for it, and delegate keys are cleared on delegate change, disconnect and interrupted-disconnect recovery but retained on normal restore.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#437"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-012",
+    "statement": "Redirect return is origin-bound: the validated redirectUri is HTTPS or loopback with no query, credentials or fragment within length limits, the app origin is bound by its /.well-known/enbox-app allowlist, and return material (enbox_state/enbox_key/enbox_error) arrives fragment-only, with enbox_key a 32-byte canonical non-zero value.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#438"
+    ]
+  },
+  {
+    "id": "ENBOX-CONNECT-013",
+    "statement": "An owner-authentication response contains exactly its specified keys and no delegate, grant or key material, so it cannot establish a delegated session; authenticate requests never mint delegate material, and replay protection exists only when a replay store is supplied.",
+    "contract": "enbox-parity",
+    "sources": [
+      "enbox/connect.md"
+    ],
+    "related": [
+      "enbox-rust-core#440"
+    ]
+  }
+]
