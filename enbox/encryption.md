@@ -147,15 +147,16 @@ only by the delivery recipient, tagged with `grantId`, `module`, `keyId`
 (43-character base64url thumbprint shape) and optional `modulePath`, and
 limited to 30,000 inline bytes.
 
-Admission checks a delivery at its signed timestamp: representation, tags,
-the referenced grant, grant activity (`dateGranted <= messageTimestamp <
+Admission checks a delivery at its signed timestamp: representation, tags, the
+referenced grant, grant activity (`dateGranted <= messageTimestamp <
 dateExpires`, revoked only when the oldest revocation is at or before that
-timestamp), grantor authorship, grantee recipientship, and directional scope
-coverage, re-checked against the historical configuration when role evidence
-is needed. A delivery without a data stream is retained but not validated and
-never becomes latest state. Admission errors carry stable identities, with
-missing grants and missing history kept distinct from scope denial so
-dependency repair can retry.
+timestamp), grantor authorship (the grantor, or its delegate under a delegated
+grant active, unrevoked and in scope at that same timestamp), grantee
+recipientship, and directional scope coverage, re-checked against the
+historical configuration when role evidence is needed. A delivery without a
+data stream is retained but not validated and never becomes latest state.
+Admission errors carry stable identities, with missing grants and missing
+history kept distinct from scope denial so dependency repair can retry.
 
 Delivery records join the replication feed's encryption domain. An
 encryption-module record whose `module` tag is the string `M` contributes to
@@ -218,10 +219,10 @@ decision rather than silently mixing draft `audienceEpoch` terminology with
 ## Remaining work
 
 The control-record lifecycle, audience and delivery management, read
-visibility, current-audience projection and configuration repair are settled
-across both implementations. What remains is system-level:
+visibility, current-audience projection, configuration repair, grant-key and
+wrapped-key delivery records, and delegate decryption are settled across both
+implementations. What remains is system-level:
 
-- grant-key / wrapped-key delivery records,
 - key-agreement recipient selection from resolved DID documents,
 - replication/dependency closure for encryption control,
 - cross-protocol audience resolution.
