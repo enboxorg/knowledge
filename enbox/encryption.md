@@ -72,6 +72,14 @@ that record's own timestamp, never the newest one — see `DWN-PROTO-004`. The
 path must be a role carrying `$keyAgreement`: a role without one has no key to
 distribute, and a non-role path has no membership to key.
 
+A control write signed under a delegated grant is authorized as if its grantor
+had signed directly: the tenant, a holder of a tenant grant, or a DID the role
+path's `$actions` allow to create the role. The delegated grant must be valid
+and cover the role path, but it only shows that the delegate's action is
+covered; it confers no authority of its own. Otherwise any DID could issue
+itself a delegated grant and write another tenant's control records
+(`enbox@703e8855`).
+
 ### Visibility
 
 An audience and a delivery are reached by different routes, and the asymmetry
@@ -79,7 +87,9 @@ is the point. An audience is a directory entry: anyone who can already name it
 exactly may read it, because naming a specific stored key is not the same as
 enumerating a role's keys. Enumerating needs authority over the role itself —
 a read grant covering it, or the authority to create it, since whoever could
-mint a role's keys can hardly be kept from reading them. A delivery is
+mint a role's keys can hardly be kept from reading them. That authority
+belongs to the author: a delegated grant only shows coverage, and a delegate
+enumerates exactly what its grantor could. A delivery is
 addressed key material and is not reachable by naming it at all: only its
 parties, or a grant joining the reader to that recipient and covering the
 delivered role. Recipient access survives role revocation, because the key was
@@ -169,6 +179,10 @@ target coverage, the scope-derived derivation path, and the public and
 derived-public thumbprints against the delivered key id. Expiry or revocation
 refuses the key without deleting the admitted delivery, and already-held keys
 are never erased (`DWN-ENC-003`).
+
+Current TypeScript Enbox trusts a cached delegate decryption key until a 24-hour
+TTL or an explicit clear. Rust applies the re-check above to every use of a
+cached key, so a revocation or expiry takes effect at the next decryption.
 
 ## RecordsWrite binding
 

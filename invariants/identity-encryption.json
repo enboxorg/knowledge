@@ -71,7 +71,7 @@
   },
   {
     "id": "ENBOX-ENC-005",
-    "statement": "An audience is a directory entry and a delivery is addressed key material, so they are reached differently: an audience is readable by anyone who can name it exactly, and enumerable only with authority over the role itself, while a delivery is reachable only by its parties or by a grant joining the reader to that recipient and covering the delivered role. Neither has an anonymous route. Recipient access to an already-delivered key survives revocation of the role it was delivered for.",
+    "statement": "An audience is a directory entry and a delivery is addressed key material, so they are reached differently: an audience is readable by anyone who can name it exactly, and enumerable only with authority over the role itself (the author's own authority; a delegated grant shows coverage but confers none), while a delivery is reachable only by its parties or by a grant joining the reader to that recipient and covering the delivered role. Neither has an anonymous route. Recipient access to an already-delivered key survives revocation of the role it was delivered for.",
     "contract": "enbox-parity",
     "sources": ["enbox/encryption.md"],
     "related": ["DWN-ENC-003", "ENBOX-ENC-003", "conformance/encryption.md"]
