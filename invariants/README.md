@@ -34,6 +34,7 @@ An `enbox-parity` invariant must not be silently promoted to normative DWN behav
 - `did-dht.json`
 - `agent-vault.json`
 - `agent-runtime.json` — guarded sessions, credential isolation, grant selection and catalog races
+- `connect.json` — Connect handshake, approval, SAS and app lifecycle rules
 
 ## Usage
 
