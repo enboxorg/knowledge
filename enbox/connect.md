@@ -276,9 +276,41 @@ documented divergence, not TS parity. TS does not refuse them:
 `requiresKeyAgreement` (`packages/dwn-sdk-js/src/utils/modules.ts:167-179`)
 is true when any `$role: true` rule set exists, and such modules
 flow through the same approval ceremony. Rust refusal is therefore
-recorded here only: no ADR, and no `ENBOX-CONNECT` parity invariant
-(the exact refusal rule is settled in the #436 packet). Everything
-else in this page is a parity target.
+recorded here only: no ADR, and no `ENBOX-CONNECT` parity invariant.
+
+The exact rule (settled by the #436 packet, shipped in
+`enbox-rust-core` #445/#446): refuse when, in the selected graph of
+any module being prepared, a record path declared by that module
+has an `encryptionRequired` type and an action naming a role
+(local or cross-module) with `read`. This is narrower than "any
+`$role`": plaintext modules with roles, and roles that only write,
+are accepted. Residual exposure, accepted with the narrow rule: an
+out-of-batch dependency's own encrypted role-read paths are not
+refused unless a prepared module references the role.
+
+Two further #436 mechanism deviations, accepted sets unchanged:
+
+- **Early legality (D1).** All pure checks, including scope legality
+  (`Modules.Configure`), run before any key generation, signing,
+  DWN write or network use. TS checks legality inside grant
+  creation, after delegate minting and module installs, with no
+  rollback (`connect-approval.ts:499-502`); Rust leaves nothing
+  behind. When a request has several faults, the reported error
+  can differ.
+- **SAS evidence (D3).** `direct_post` approval requires a
+  `VerifiedHandshake` bound to the request's state, nonce and
+  response key, obtainable only from a successful single-use
+  `verify_selection`; `redirect` and `post_message` must not
+  supply it. TS leaves SAS wholly to the wallet caller (gap 1
+  above). The evidence proves the selection ran; trusting the
+  wallet UI to show the grid to a person remains the caller's
+  obligation.
+
+Module-URI normalization is parity, not divergence: Rust mirrors
+TS `isNormalizedModuleUri` (`connect-module-preparation.ts`) —
+parse as URL, clear query and fragment, strip one trailing `/`,
+compare the exact string. Everything else in this page is a parity
+target.
 
 ## Source anchors
 
