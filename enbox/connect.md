@@ -205,6 +205,31 @@ and on interrupted-disconnect recovery (`restore.ts:188`,
 `restore.ts:420`, `restore.ts:599`) — but not on normal restore
 (`ENBOX-CONNECT-011`).
 
+Rust (#437, shipped in enbox-rust-core #449/#450/#451; revocation
+sending is the remaining packet PR3) implements the above as
+`ENBOX-CONNECT-008`…`011` parity with these deliberate Rust-specific
+deviations, approved in the #437 packet: the validator also refuses
+already-expired grants, accepts no response without a usable grant
+even for an empty request, and refuses dangling or duplicate
+revocation mappings (revoked/superseded remain status concerns, not
+validator checks); refresh keeps earlier unexpired revocation
+mappings instead of replacing the map (gap 9); the caller runs
+status checks — no built-in timer, auto-refresh, or per-call session
+gate — and a check may ask the owner's DWN whether current grants
+are revoked, since Rust has no sync engine to observe wallet-side
+revocations; expired journal entries settle without sending (gap
+10); delegate decryption keys are retained on normal restore but
+cleared on vault lock; deleting a delegate also deletes its derived
+X25519 key (gap 11); and a failed first connect rolls back its
+persisted binding before deleting the created identity, while
+admitted grants are left in place. Gap 5's one-pass retry is kept,
+bounded at 10 s per request / 20 s total, with gap 10 preventing
+permanent stranding. The core records-write ladder treats a
+verified tenant `ownerSignature` signer as the owner (matching the
+TS `_owner` semantics the import phase relies on), rejects an
+`ownerSignature` whose owner is not the tenant, and no longer skips
+tenant/module authorization after a delegated-write check passes.
+
 ## Transports
 
 Connect is transport-agnostic; three carriers exist at the pin:
@@ -260,13 +285,16 @@ enbox-rust-core packet that owns the hardening decision.
 | # | Gap | Anchor | TS truth | Porting risk | Deciding child |
 | --- | --- | --- | --- | --- | --- |
 | 1 | SAS verification has no production caller | `sas.ts:11-16` | Wallet-caller obligation; app refuses a relay response when a handshake was configured but unverified (`client.ts:259-261`) | Grants mintable without user-confirmed SAS if the obligation is dropped | #435/#436 |
-| 2 | Validator checks no expiry/revoked/superseded | `validate-grants.ts:21-118` | Only grantor/grantee binding, scope subset, ≥ 1 non-revocation grant | Treating validation as "usable" admits expired/revoked grants | #437 |
+| 2 | Validator checks no expiry/revoked/superseded | `validate-grants.ts:21-118` | Only grantor/grantee binding, scope subset, ≥ 1 non-revocation grant | Treating validation as "usable" admits expired/revoked grants | #437 — decided: Rust also refuses expired grants, no-usable-grant, and dangling/duplicate mappings; revoked/superseded left to status |
 | 3 | Illegal scope caught late, no rollback | `connect-approval.ts:314-333` | Assert runs inside grant creation, after delegate mint + module installs; no rollback anywhere | Blind port leaves minted delegates/installed modules on illegal-scope requests | #436 |
 | 4 | No in-ceremony subsetting | `connect-approval.ts:1113-1127` | `delegateGrants` = requested scopes + appended revocation grants | Assuming a subsetting step that does not exist | #436/#437 |
-| 5 | Revocation retry is one pass, no backoff | `restore.ts:606-650` | Single pass per disconnect/restore; journal retained across restarts, cap 4096 (`session-state.ts:143`) | Copying the one-pass behaviour strands revocations on transient failure | #437 |
-| 6 | Delegate keys retained on normal restore | `restore.ts:41-113` | Keys cleared only on delegate change, disconnect, interrupted recovery | Assuming restore cleans keys widens key lifetime silently | #437 |
+| 5 | Revocation retry is one pass, no backoff | `restore.ts:606-650` | Single pass per disconnect/restore; journal retained across restarts, cap 4096 (`session-state.ts:143`) | Copying the one-pass behaviour strands revocations on transient failure | #437 — decided: keep one pass (10 s/request, 20 s total); gap 10's settling rule prevents permanent stranding |
+| 6 | Delegate keys retained on normal restore | `restore.ts:41-113` | Keys cleared only on delegate change, disconnect, interrupted recovery | Assuming restore cleans keys widens key lifetime silently | #437 — decided: parity on normal restore; Rust also clears on vault lock |
 | 7 | Owner-auth replay is opt-in | `owner-authentication.ts:195-199` | Caller must supply `replayStore`; app verify path passes none (`client.ts:430-439`) | Replayable authentication responses | #440 |
 | 8 | Errors are almost all plain `Error` | `envelope.ts:96-100` | `"Connect: …"` strings everywhere; only `ConnectAuthenticationError` is typed (`owner-authentication.ts:18-28`) | Rust typed errors need a per-child mapping, not a port | #435–#437 |
+| 9 | Refresh drops earlier revocation mappings | `session-state.ts:49-83` | Refresh replaces the persisted revocation map (pinned by `connect-refresh.spec.ts:260-261`); disconnect then never revokes the earlier approval's grants | Porting strands live grants after disconnect | #437 — decided: Rust keeps earlier unexpired mappings, prunes expired |
+| 10 | Expired journal entries can never settle | `connect-approval.ts:1196`; `grant-authorization.ts:104-110` | Revocation grants expire with the session, so endpoints refuse later revocations; the journal retries forever | Porting strands the journal and blocks delegate retirement | #437 — decided: Rust settles expired entries without sending |
+| 11 | Delegate deletion leaves the derived X25519 key | `connect-approval.ts:1047-1055` | The derived key is not in the delegate `did:jwk` document, so key deletion by document IDs misses it | Porting leaves a live private key after the delegate is gone | #437 — decided: Rust deletes the derived key with the delegate |
 | — | Clarifications, not gaps | `provider.ts:23`; `envelope.ts:560`; `connect-network.ts:8` | 600 s is mint-side only; `responseSecret` is never an `apv`; `enbox#1704` bounds DID resolution (10 s), not the ceremony | Encoding any of these as an open/ceremony rule breaks valid TS flows | #435/#436 |
 
 ## Rust divergences
@@ -279,6 +307,14 @@ flow through the same approval ceremony. Rust refusal is therefore
 recorded here only: no ADR, and no `ENBOX-CONNECT` parity invariant
 (the exact refusal rule is settled in the #436 packet). Everything
 else in this page is a parity target.
+
+The #437 Rust-specific deviations listed under "App side" above
+(expired/no-usable/dangling-mapping refusals, refresh mapping
+retention, host-run checks with optional remote revocation query,
+expired-entry settling, clear-on-lock) are divergences in the same
+sense: deliberate, recorded here, and not claimed as TS parity. No
+invariant says private keys stay out of stored delegate DIDs; Rust
+treats that as an implementation contract on the import path.
 
 ## Source anchors
 
