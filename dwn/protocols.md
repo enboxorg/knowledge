@@ -1,7 +1,7 @@
 ---
 domain: dwn
 kind: normative
-spec: https://dwn-spec.pages.dev/
+spec: https://dwn-spec.enbox.id/
 spec-reviewed: 2026-12-03
 ---
 
