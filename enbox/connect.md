@@ -260,6 +260,21 @@ relay, redirect, and popup/postMessage.
   (`dweb-connect-client.ts:226`, `dweb-connect-client.ts:262`,
   `dweb-connect-client.ts:295`).
 
+Rust (#438, with the #440 owner-authentication proof kernel) carries
+connect (including refresh) and authenticate over both the relay and
+redirect carriers; popup remains host-owned as above. The relay HTTP client is a host seam (`RelayHttp`) whose
+per-request `follow_redirects` flag carries the TS manifest rule: the
+app-manifest fetch sets it false and hosts must not follow redirects
+for that request, mirroring TS `redirect: 'error'` plus the
+`response.redirected` check (`redirect.ts:411-419`); relay routes set
+it true and leave redirect handling to the host. Manifest verification
+is advisory in both implementations: TS exports
+`fetchConnectAppManifest`/`isRedirectUriVerifiedInManifest` with no
+production caller in `packages/*/src`, and Rust documents
+`verify_redirect_uri_manifest` as an advisory consent-UI flag against
+the completion gate — redirect completion enforces the `redirectUri`
+shape and fragment binding only.
+
 ## Owner authentication
 
 `authenticate` requests must never produce delegate material. The
@@ -315,6 +330,21 @@ expired-entry settling, clear-on-lock) are divergences in the same
 sense: deliberate, recorded here, and not claimed as TS parity. No
 invariant says private keys stay out of stored delegate DIDs; Rust
 treats that as an implementation contract on the import path.
+
+Hybrid requests (delegation plus an `authentication` block) are
+admitted at the Rust envelope/provider boundary but refused by the
+Rust approval ceremony, and a delegation response carrying
+`authenticationProof` is refused app-side — a deliberate fail-closed
+divergence recorded under `ENBOX-CONNECT-013` (#436/#440). TS runs
+hybrids through `executeConnectApproval`, which prepares and seals the
+owner proof alongside the delegate response
+(`connect-approval.ts:964-977`, `provider.ts:99`).
+
+On a redirect wallet denial, the Rust helper additionally POSTs the
+literal `DENIED` token to the request's `callbackUrl` before returning
+the `enbox_error=denied` fragment; TS builds the return URI only
+(`redirect.ts:227-249`). The extra POST is inert — it carries no
+secret, and a redirect-mode app polls no token route.
 
 ## Source anchors
 
